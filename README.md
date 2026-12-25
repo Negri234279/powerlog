@@ -38,6 +38,7 @@ pnpm dev                   # runs api + web via turbo
 | `pnpm codegen`     | GraphQL codegen for the web app   |
 | `pnpm db:generate` | Generate Drizzle migrations       |
 | `pnpm db:migrate`  | Apply migrations                  |
+| `pnpm db:seed`     | Demo data (dev only, runs once)   |
 
 See [`CLAUDE.md`](./CLAUDE.md) for architecture, layer rules, anti-patterns, and
 how to add a new module.

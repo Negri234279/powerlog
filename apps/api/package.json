@@ -15,6 +15,7 @@
         "ai:eval": "npx --yes tsx src/modules/ai/__eval__/ai-eval.ts",
         "db:generate": "drizzle-kit generate",
         "db:migrate": "drizzle-kit migrate",
+        "db:seed": "node dist/db/seed.js",
         "db:studio": "drizzle-kit studio",
         "clean": "rimraf dist .turbo coverage"
     },
