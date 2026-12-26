@@ -8,7 +8,7 @@ import { CurrentUser } from '../../../../auth/current-user.decorator'
 import { JwtCookieGuard } from '../../../../auth/jwt-cookie.guard'
 import { toSupportedLocale } from '../../../../shared/i18n/locale'
 import { ZodValidationPipe } from '../../../../shared/zod-validation.pipe'
-import type { ExerciseSessionHistoryRow } from '../../application/ports/exercise-session-history.read-model'
+import type { ExerciseSessionHistoryView } from '../../application/queries/get-exercise-session-history/get-exercise-session-history.handler'
 import type { ExerciseStatsRow } from '../../application/ports/exercise-stats.read-model'
 import type {
     ExecutionBucketRow,
@@ -134,7 +134,7 @@ export class AnalyticsResolver {
         excludeSessionId?: string,
         @Args('limit', { type: () => Int, nullable: true }, new ZodValidationPipe(limitArg)) limit?: number,
         @Args('offset', { type: () => Int, nullable: true }, new ZodValidationPipe(offsetArg)) offset?: number,
-    ): Promise<ExerciseSessionHistoryRow[]> {
+    ): Promise<ExerciseSessionHistoryView[]> {
         const query = new GetExerciseSessionHistoryQuery(user.userId, exerciseId, excludeSessionId, limit, offset)
         return this.queryBus.execute(query)
     }

@@ -10,7 +10,7 @@ import { Roles } from '../../../../auth/roles.decorator'
 import { RolesGuard } from '../../../../auth/roles.guard'
 import { toSupportedLocale } from '../../../../shared/i18n/locale'
 import { ZodValidationPipe } from '../../../../shared/zod-validation.pipe'
-import type { ExerciseSessionHistoryRow } from '../../application/ports/exercise-session-history.read-model'
+import type { ExerciseSessionHistoryView } from '../../application/queries/get-exercise-session-history/get-exercise-session-history.handler'
 import type { ExerciseStatsRow } from '../../application/ports/exercise-stats.read-model'
 import type { MesocycleSummaryRow } from '../../application/ports/mesocycle-list.read-model'
 import type {
@@ -226,7 +226,7 @@ export class AthleteViewResolver {
         excludeSessionId?: string,
         @Args('limit', { type: () => Int, nullable: true }, new ZodValidationPipe(limitArg)) limit?: number,
         @Args('offset', { type: () => Int, nullable: true }, new ZodValidationPipe(offsetArg)) offset?: number,
-    ): Promise<ExerciseSessionHistoryRow[]> {
+    ): Promise<ExerciseSessionHistoryView[]> {
         // The previous marks a coach needs while programming are the ATHLETE's, not
         // their own — same read model, run with userId = athleteId.
         const query = new GetExerciseSessionHistoryQuery(athleteId, exerciseId, excludeSessionId, limit, offset)
