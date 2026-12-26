@@ -10,7 +10,7 @@ import { Roles } from '../../../../auth/roles.decorator'
 import { RolesGuard } from '../../../../auth/roles.guard'
 import { toSupportedLocale } from '../../../../shared/i18n/locale'
 import { ZodValidationPipe } from '../../../../shared/zod-validation.pipe'
-import type { ExerciseSessionHistoryRow } from '../../application/ports/exercise-session-history.read-model'
+import type { ExerciseSessionHistoryView } from '../../application/queries/get-exercise-session-history/get-exercise-session-history.handler'
 import type { ExerciseStatsRow } from '../../application/ports/exercise-stats.read-model'
 import type { MesocycleSummaryRow } from '../../application/ports/mesocycle-list.read-model'
 import type {
@@ -55,6 +55,7 @@ import { WorkoutSessionType } from '../types/workout-session.type'
 const uuidArg = z.string().uuid()
 const isoDate = z.string().datetime().optional()
 const limitArg = z.coerce.number().int().min(1).max(50).optional()
+const offsetArg = z.number().int().min(0).optional()
 const statusArg = z.enum(WORKOUT_STATUSES).optional()
 const optionalUuid = z.string().uuid().optional()
 const searchArg = z.string().trim().min(1).max(100).optional()
@@ -224,10 +225,11 @@ export class AthleteViewResolver {
         @Args('excludeSessionId', { type: () => ID, nullable: true }, new ZodValidationPipe(optionalUuid))
         excludeSessionId?: string,
         @Args('limit', { type: () => Int, nullable: true }, new ZodValidationPipe(limitArg)) limit?: number,
-    ): Promise<ExerciseSessionHistoryRow[]> {
+        @Args('offset', { type: () => Int, nullable: true }, new ZodValidationPipe(offsetArg)) offset?: number,
+    ): Promise<ExerciseSessionHistoryView[]> {
         // The previous marks a coach needs while programming are the ATHLETE's, not
         // their own — same read model, run with userId = athleteId.
-        const query = new GetExerciseSessionHistoryQuery(athleteId, exerciseId, excludeSessionId, limit)
+        const query = new GetExerciseSessionHistoryQuery(athleteId, exerciseId, excludeSessionId, limit, offset)
 
         return this.queryBus.execute(query)
     }

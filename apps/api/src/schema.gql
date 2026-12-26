@@ -1001,6 +1001,9 @@ type ExerciseHistorySet {
   """Estimated 1RM (kg) from the set (Epley)."""
   e1rmKg: Float
 
+  """What was written about this set, if anything."""
+  notes: String
+
   """Programmed target reps, if any."""
   plannedReps: IntRange
 
@@ -2125,7 +2128,7 @@ type Query {
   """
   An athlete's recent completed sessions logging one exercise, with their performed sets (coaches only).
   """
-  athleteExerciseSessionHistory(athleteId: ID!, excludeSessionId: ID, exerciseId: ID!, limit: Int): [ExerciseSessionHistory!]!
+  athleteExerciseSessionHistory(athleteId: ID!, excludeSessionId: ID, exerciseId: ID!, limit: Int, offset: Int): [ExerciseSessionHistory!]!
 
   """
   An athlete's per-exercise volume and PRs, optionally within a date range (coaches only).
@@ -2190,7 +2193,7 @@ type Query {
   """
   The caller's recent completed sessions logging one exercise, with their performed sets.
   """
-  exerciseSessionHistory(excludeSessionId: ID, exerciseId: ID!, limit: Int): [ExerciseSessionHistory!]!
+  exerciseSessionHistory(excludeSessionId: ID, exerciseId: ID!, limit: Int, offset: Int): [ExerciseSessionHistory!]!
 
   """
   The caller's per-exercise volume and PRs, optionally within a date range.

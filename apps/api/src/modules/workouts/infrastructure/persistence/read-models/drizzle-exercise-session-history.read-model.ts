@@ -70,6 +70,7 @@ export class DrizzleExerciseSessionHistoryReadModel extends ExerciseSessionHisto
             .groupBy(workoutSessions.id)
             .orderBy(desc(workoutSessions.performedAt), desc(workoutSessions.id))
             .limit(filter.limit)
+            .offset(filter.offset ?? 0)
 
         return rows.map((row) => ({
             sessionId: row.sessionId,

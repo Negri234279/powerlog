@@ -585,6 +585,7 @@
         "sessionProgress": "Progress",
         "setsDone": "{completed}/{total} sets",
         "previousSessions": "Previous sessions",
+        "showMoreSessions": "Show more",
         "historyLoadError": "Couldn’t load history.",
         "noPrevious": "No previous sessions logged yet."
     },

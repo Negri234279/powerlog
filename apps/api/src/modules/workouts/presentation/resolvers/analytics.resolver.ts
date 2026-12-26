@@ -8,7 +8,7 @@ import { CurrentUser } from '../../../../auth/current-user.decorator'
 import { JwtCookieGuard } from '../../../../auth/jwt-cookie.guard'
 import { toSupportedLocale } from '../../../../shared/i18n/locale'
 import { ZodValidationPipe } from '../../../../shared/zod-validation.pipe'
-import type { ExerciseSessionHistoryRow } from '../../application/ports/exercise-session-history.read-model'
+import type { ExerciseSessionHistoryView } from '../../application/queries/get-exercise-session-history/get-exercise-session-history.handler'
 import type { ExerciseStatsRow } from '../../application/ports/exercise-stats.read-model'
 import type {
     ExecutionBucketRow,
@@ -41,6 +41,7 @@ const isoDate = z.string().datetime().optional()
 const uuidArg = z.string().uuid()
 const optionalUuid = z.string().uuid().optional()
 const limitArg = z.number().int().positive().max(20).optional()
+const offsetArg = z.number().int().min(0).optional()
 
 @Resolver(() => ExerciseStatsType)
 @UseGuards(JwtCookieGuard)
@@ -132,8 +133,9 @@ export class AnalyticsResolver {
         @Args('excludeSessionId', { type: () => ID, nullable: true }, new ZodValidationPipe(optionalUuid))
         excludeSessionId?: string,
         @Args('limit', { type: () => Int, nullable: true }, new ZodValidationPipe(limitArg)) limit?: number,
-    ): Promise<ExerciseSessionHistoryRow[]> {
-        const query = new GetExerciseSessionHistoryQuery(user.userId, exerciseId, excludeSessionId, limit)
+        @Args('offset', { type: () => Int, nullable: true }, new ZodValidationPipe(offsetArg)) offset?: number,
+    ): Promise<ExerciseSessionHistoryView[]> {
+        const query = new GetExerciseSessionHistoryQuery(user.userId, exerciseId, excludeSessionId, limit, offset)
         return this.queryBus.execute(query)
     }
 

@@ -25,6 +25,9 @@ export class ExerciseHistorySetType {
 
     @Field(() => Float, { nullable: true, description: 'Estimated 1RM (kg) from the set (Epley).' })
     e1rmKg?: number | null
+
+    @Field(() => String, { nullable: true, description: 'What was written about this set, if anything.' })
+    notes?: string | null
 }
 
 /** One past completed session that logged the exercise, with its performed sets. */

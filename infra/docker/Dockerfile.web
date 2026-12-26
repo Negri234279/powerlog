@@ -5,7 +5,9 @@
 # `outputFileTracingRoot` pointing at the monorepo root (configured in apps/web).
 # Targets: development | build | production
 
-ARG NODE_VERSION=22
+# Exact patch on purpose: every 26.x before 26.15.1 has a critical JSON.parse RCE
+# (CVE-2026-143945). Keep in step with .nvmrc.
+ARG NODE_VERSION=26.15.1
 ARG PNPM_VERSION=10.34.3
 
 # OCI image metadata — populated by CI (docker-publish-web.yml) at build time.
@@ -18,11 +20,12 @@ ARG DESCRIPTION="Gym/powerlifting training tracker web app (Next.js)"
 # base — node + pnpm + tini
 # ─────────────────────────────────────────────────────────────
 FROM node:${NODE_VERSION}-alpine AS base
+# Declared before FROM, so it is empty in here unless re-declared.
+ARG PNPM_VERSION
 ENV PNPM_HOME="/pnpm" \
     PATH="/pnpm:$PATH"
 RUN apk add --no-cache tini \
-    && corepack enable \
-    && corepack prepare pnpm@${PNPM_VERSION} --activate
+    && npm install -g pnpm@${PNPM_VERSION}
 WORKDIR /app
 ENTRYPOINT ["/sbin/tini", "--"]
 

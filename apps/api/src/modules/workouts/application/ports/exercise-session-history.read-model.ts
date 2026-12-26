@@ -8,6 +8,8 @@ export interface ExerciseSessionHistoryFilter {
     excludeSessionId?: string
     /** Max number of past sessions to return (newest first). */
     limit: number
+    /** How many of the newest sessions to skip (default 0). */
+    offset?: number
 }
 
 /** One logged set of a past session, in the order it was performed. Weights are kg. */

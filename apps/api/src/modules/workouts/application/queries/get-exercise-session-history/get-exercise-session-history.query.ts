@@ -5,5 +5,6 @@ export class GetExerciseSessionHistoryQuery {
         public readonly exerciseId: string,
         public readonly excludeSessionId?: string | null,
         public readonly limit?: number | null,
+        public readonly offset?: number | null,
     ) {}
 }

@@ -109,12 +109,19 @@ export const AthleteExecutionDocument = graphql(`
 `)
 
 export const AthleteExerciseSessionHistoryDocument = graphql(`
-    query AthleteExerciseSessionHistory($athleteId: ID!, $exerciseId: ID!, $excludeSessionId: ID, $limit: Int) {
+    query AthleteExerciseSessionHistory(
+        $athleteId: ID!
+        $exerciseId: ID!
+        $excludeSessionId: ID
+        $limit: Int
+        $offset: Int
+    ) {
         athleteExerciseSessionHistory(
             athleteId: $athleteId
             exerciseId: $exerciseId
             excludeSessionId: $excludeSessionId
             limit: $limit
+            offset: $offset
         ) {
             sessionId
             performedAt
@@ -133,6 +140,7 @@ export const AthleteExerciseSessionHistoryDocument = graphql(`
                 rpe
                 rir
                 e1rmKg
+                notes
             }
         }
     }

@@ -16,6 +16,7 @@
         "codegen": "turbo run codegen",
         "db:generate": "turbo run db:generate",
         "db:migrate": "turbo run db:migrate",
+        "db:seed": "pnpm --filter @powerlog/api db:seed",
         "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
         "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md}\"",
         "clean": "turbo run clean && rimraf node_modules"

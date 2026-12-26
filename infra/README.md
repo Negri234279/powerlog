@@ -43,6 +43,26 @@ docker compose -f infra/prod/compose.yml -f infra/staging/compose.yml up -d --bu
 docker compose -f infra/test/compose.yml --env-file infra/test/.env up -d powerlog-postgres
 ```
 
+## Datos de prueba en dev
+
+Con la API en marcha y las migraciones aplicadas:
+
+```bash
+docker exec powerlog-api pnpm --filter @powerlog/api db:seed
+```
+
+Crea cinco cuentas con contraseña `Powerlog123!`. El admin y el equipo
+(entrenador y atletas) se crean por separado y solo si faltan; lo que ya existe no se
+toca. Se niega a ejecutarse fuera de dev.
+
+| Cuenta                 | Qué tiene                                                                                                                                                                         |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `admin@powerlog.local` | La cuenta de referencia: permisos de admin, plan Elite, 17 semanas de sesiones, 4 plantillas, un mesociclo en cada estado y sesiones para cada caso (en curso, fallidas, vacías…) |
+| `coach@powerlog.local` | Coach Pro con dos atletas, una plantilla y chat                                                                                                                                   |
+| `ana@powerlog.local`   | Plan Pro, 10 semanas de historial y un mesociclo en curso                                                                                                                         |
+| `luis@powerlog.local`  | Plan gratis, 4 semanas de historial y un mesociclo en curso                                                                                                                       |
+| `marta@powerlog.local` | Cuenta vacía con una invitación de entrenador pendiente                                                                                                                           |
+
 ## Webhooks de pasarela (Stripe / PayPal) en dev
 
 Las suscripciones **solo cambian de estado por webhook**. Stripe y PayPal necesitan
