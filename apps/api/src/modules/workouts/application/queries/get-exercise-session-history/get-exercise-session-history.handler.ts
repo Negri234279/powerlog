@@ -17,6 +17,7 @@ export interface ExerciseHistorySetView {
     rpe: number | null
     rir: number | null
     e1rmKg: number | null
+    notes: string | null
 }
 
 export interface ExerciseSessionHistoryView {
@@ -61,6 +62,7 @@ export class GetExerciseSessionHistoryHandler implements IQueryHandler<
                 rpe: set.rpe,
                 rir: set.rir,
                 e1rmKg: set.e1rmKg,
+                notes: set.notes,
             })),
         }))
     }

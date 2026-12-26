@@ -1001,6 +1001,9 @@ type ExerciseHistorySet {
   """Estimated 1RM (kg) from the set (Epley)."""
   e1rmKg: Float
 
+  """What was written about this set, if anything."""
+  notes: String
+
   """Programmed target reps, if any."""
   plannedReps: IntRange
 

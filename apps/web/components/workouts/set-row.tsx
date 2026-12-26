@@ -12,6 +12,7 @@ import { Menu, type MenuItem } from '@/components/ui/menu'
 import { TrackedButton } from '@/components/ui/tracked'
 import { CompleteSetModal } from './complete-set-modal'
 import { SetForm, type OutcomeValue, type SetValues } from './set-form'
+import { SetNote } from './set-note'
 
 function intensitySuffix(set: WorkoutSetData): string {
     if (set.rpe !== null) return ` @${set.rpe}`
@@ -164,6 +165,7 @@ export function SetRow({
                         {plannedIntensitySuffix(set)}
                     </div>
                 ) : null}
+                {set.notes ? <SetNote>{set.notes}</SetNote> : null}
             </div>
             {set.e1rmKg !== null ? (
                 <span className="hidden self-start text-right text-text-dim sm:block">

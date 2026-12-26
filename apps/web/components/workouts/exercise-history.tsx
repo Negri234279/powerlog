@@ -9,6 +9,7 @@ import { formatRange, formatWeightRange } from '@/lib/range'
 import { kgTo, type Units } from '@/lib/units'
 import { ChevronDown } from '@/components/ui/icons'
 import { TrackedButton } from '@/components/ui/tracked'
+import { SetNote } from './set-note'
 
 const DATE_FMT: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }
 
@@ -119,12 +120,19 @@ export function ExerciseHistory({
                                                     <span className="w-4 shrink-0 text-right text-xs text-text-faint">
                                                         {i + 1}
                                                     </span>
-                                                    <span className="text-text-dim">{formatSet(set, units)}</span>
-                                                    {hasPlanned(set) ? (
-                                                        <span className="text-xs text-text-faint">
-                                                            {t('planPrefix')} {formatPlanned(set, units)}
-                                                        </span>
-                                                    ) : null}
+                                                    <div className="min-w-0 space-y-0.5">
+                                                        <div className="flex flex-wrap items-baseline gap-x-3">
+                                                            <span className="text-text-dim">
+                                                                {formatSet(set, units)}
+                                                            </span>
+                                                            {hasPlanned(set) ? (
+                                                                <span className="text-xs text-text-faint">
+                                                                    {t('planPrefix')} {formatPlanned(set, units)}
+                                                                </span>
+                                                            ) : null}
+                                                        </div>
+                                                        {set.notes ? <SetNote>{set.notes}</SetNote> : null}
+                                                    </div>
                                                 </li>
                                             ))}
                                         </ul>

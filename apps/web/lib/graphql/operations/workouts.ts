@@ -187,6 +187,7 @@ export const ExerciseSessionHistoryDocument = graphql(`
                 rpe
                 rir
                 e1rmKg
+                notes
             }
         }
     }

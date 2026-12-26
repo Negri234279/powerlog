@@ -44,7 +44,7 @@ describe('GetExerciseSessionHistoryHandler', () => {
         expect(stub.lastFilter?.limit).toBe(20)
     })
 
-    it('folds the planned bounds into ranges, null when nothing was planned', async () => {
+    it('folds the planned bounds into ranges and carries the set notes', async () => {
         const performed = { weightKg: 102.5, reps: 5, rpe: 8, rir: null, e1rmKg: 119.58, notes: null }
         const stub = new StubExerciseSessionHistoryReadModel([
             {
@@ -56,6 +56,7 @@ describe('GetExerciseSessionHistoryHandler', () => {
                 sets: [
                     {
                         ...performed,
+                        notes: 'felt heavy',
                         plannedWeightKgMin: 100,
                         plannedWeightKgMax: 105,
                         plannedRepsMin: 5,
@@ -78,7 +79,8 @@ describe('GetExerciseSessionHistoryHandler', () => {
         expect(session?.sets[0]).toMatchObject({
             plannedWeightKg: { min: 100, max: 105 },
             plannedReps: { min: 5, max: 5 },
+            notes: 'felt heavy',
         })
-        expect(session?.sets[1]).toMatchObject({ plannedWeightKg: null, plannedReps: null })
+        expect(session?.sets[1]).toMatchObject({ plannedWeightKg: null, plannedReps: null, notes: null })
     })
 })
