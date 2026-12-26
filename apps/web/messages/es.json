@@ -585,6 +585,7 @@
         "sessionProgress": "Progreso",
         "setsDone": "{completed}/{total} series",
         "previousSessions": "Sesiones anteriores",
+        "showMoreSessions": "Mostrar más",
         "historyLoadError": "No se pudo cargar el historial.",
         "noPrevious": "Aún no hay sesiones anteriores registradas."
     },

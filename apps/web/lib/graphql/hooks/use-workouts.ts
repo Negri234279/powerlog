@@ -121,24 +121,46 @@ export function useExerciseStats(from?: string, to?: string) {
     })
 }
 
+/** Sessions the "previous marks" panel reveals at a time. */
+const HISTORY_PAGE_SIZE = 3
+
 /**
- * Recent completed sessions logging one exercise, with their performed sets —
- * for the "previous marks" panel shown while training. Lazy: pass `enabled` so
- * it only fires when the panel is opened. `excludeSessionId` drops the session
- * being viewed so it never lists itself.
+ * Paging shared by the own and the coach-scoped history. The API answers with a
+ * bare list, so each request asks for one session more than it shows: getting it
+ * back is what says there is another page.
+ */
+export const exerciseHistoryPaging = {
+    limit: HISTORY_PAGE_SIZE + 1,
+    initialPageParam: 0,
+    getNextPageParam: <T>(last: T[], pages: T[][]) =>
+        last.length > HISTORY_PAGE_SIZE ? pages.length * HISTORY_PAGE_SIZE : undefined,
+    flatten: <T>(pages: T[][]): T[] => pages.flatMap((page) => page.slice(0, HISTORY_PAGE_SIZE)),
+}
+
+/**
+ * Completed sessions logging one exercise, newest first, with their performed
+ * sets — for the "previous marks" panel shown while training. Lazy: pass
+ * `enabled` so it only fires when the panel is opened. `excludeSessionId` drops
+ * the session being viewed so it never lists itself.
  */
 export function useExerciseSessionHistory(
     exerciseId: string,
     excludeSessionId?: string,
-    options: { enabled?: boolean; limit?: number } = {},
+    options: { enabled?: boolean } = {},
 ) {
-    const { enabled = true, limit } = options
-    return useQuery({
-        queryKey: ['exerciseSessionHistory', exerciseId, excludeSessionId ?? null, limit ?? null],
-        queryFn: () =>
-            gqlRequest(ExerciseSessionHistoryDocument, { exerciseId, excludeSessionId, limit }).then(
-                (r) => r.exerciseSessionHistory,
-            ),
+    const { enabled = true } = options
+    return useInfiniteQuery({
+        queryKey: ['exerciseSessionHistory', exerciseId, excludeSessionId ?? null],
+        queryFn: ({ pageParam }) =>
+            gqlRequest(ExerciseSessionHistoryDocument, {
+                exerciseId,
+                excludeSessionId,
+                limit: exerciseHistoryPaging.limit,
+                offset: pageParam,
+            }).then((r) => r.exerciseSessionHistory),
+        initialPageParam: exerciseHistoryPaging.initialPageParam,
+        getNextPageParam: exerciseHistoryPaging.getNextPageParam,
+        select: (data) => exerciseHistoryPaging.flatten(data.pages),
         enabled: enabled && Boolean(exerciseId),
     })
 }

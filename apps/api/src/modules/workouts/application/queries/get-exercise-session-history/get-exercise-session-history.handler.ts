@@ -25,6 +25,7 @@ export class GetExerciseSessionHistoryHandler implements IQueryHandler<
             exerciseId: query.exerciseId,
             excludeSessionId: query.excludeSessionId ?? undefined,
             limit,
+            offset: query.offset ?? 0,
         })
     }
 }

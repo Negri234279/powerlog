@@ -25,6 +25,7 @@ import {
     PlanSessionFromTemplateDocument,
     PlanWorkoutSessionDocument,
 } from '@/lib/graphql/operations/athlete'
+import { exerciseHistoryPaging } from '@/lib/graphql/hooks/use-workouts'
 
 export type AthleteHistoryItem = AthleteWorkoutHistoryQuery['athleteWorkoutHistory']['items'][number]
 export type AthleteStatsRow = AthleteExerciseStatsQuery['athleteExerciseStats'][number]
@@ -85,29 +86,26 @@ export function useAthleteExerciseSessionHistory(
     athleteId: string,
     exerciseId: string,
     excludeSessionId?: string,
-    options: { enabled?: boolean; limit?: number } = {},
+    options: { enabled?: boolean } = {},
 ) {
-    const { enabled = true, limit } = options
+    const { enabled = true } = options
 
-    return useQuery({
-        queryKey: [
-            ...athleteKey(athleteId),
-            'exerciseSessionHistory',
-            exerciseId,
-            excludeSessionId ?? null,
-            limit ?? null,
-        ],
-        queryFn: async () =>
+    return useInfiniteQuery({
+        queryKey: [...athleteKey(athleteId), 'exerciseSessionHistory', exerciseId, excludeSessionId ?? null],
+        queryFn: async ({ pageParam }) =>
             (
                 await gqlRequest(AthleteExerciseSessionHistoryDocument, {
                     athleteId,
                     exerciseId,
                     excludeSessionId,
-                    limit,
+                    limit: exerciseHistoryPaging.limit,
+                    offset: pageParam,
                 })
             ).athleteExerciseSessionHistory,
+        initialPageParam: exerciseHistoryPaging.initialPageParam,
+        getNextPageParam: exerciseHistoryPaging.getNextPageParam,
+        select: (data) => exerciseHistoryPaging.flatten(data.pages),
         enabled: enabled && Boolean(athleteId) && Boolean(exerciseId),
-        retry: false,
     })
 }
 

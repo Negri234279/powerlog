@@ -41,6 +41,7 @@ const isoDate = z.string().datetime().optional()
 const uuidArg = z.string().uuid()
 const optionalUuid = z.string().uuid().optional()
 const limitArg = z.number().int().positive().max(20).optional()
+const offsetArg = z.number().int().min(0).optional()
 
 @Resolver(() => ExerciseStatsType)
 @UseGuards(JwtCookieGuard)
@@ -132,8 +133,9 @@ export class AnalyticsResolver {
         @Args('excludeSessionId', { type: () => ID, nullable: true }, new ZodValidationPipe(optionalUuid))
         excludeSessionId?: string,
         @Args('limit', { type: () => Int, nullable: true }, new ZodValidationPipe(limitArg)) limit?: number,
+        @Args('offset', { type: () => Int, nullable: true }, new ZodValidationPipe(offsetArg)) offset?: number,
     ): Promise<ExerciseSessionHistoryRow[]> {
-        const query = new GetExerciseSessionHistoryQuery(user.userId, exerciseId, excludeSessionId, limit)
+        const query = new GetExerciseSessionHistoryQuery(user.userId, exerciseId, excludeSessionId, limit, offset)
         return this.queryBus.execute(query)
     }
 

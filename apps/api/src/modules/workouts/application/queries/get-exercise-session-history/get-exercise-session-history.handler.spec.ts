@@ -9,17 +9,18 @@ describe('GetExerciseSessionHistoryHandler', () => {
         const stub = new StubExerciseSessionHistoryReadModel([])
         const handler = new GetExerciseSessionHistoryHandler(stub)
 
-        await handler.execute(new GetExerciseSessionHistoryQuery('u-1', 'ex-1', 'sess-1', 5))
+        await handler.execute(new GetExerciseSessionHistoryQuery('u-1', 'ex-1', 'sess-1', 5, 6))
 
         expect(stub.lastFilter).toEqual({
             userId: 'u-1',
             exerciseId: 'ex-1',
             excludeSessionId: 'sess-1',
             limit: 5,
+            offset: 6,
         })
     })
 
-    it('defaults to 3 sessions and drops the exclusion when not given', async () => {
+    it('defaults to the 3 newest sessions and drops the exclusion when not given', async () => {
         const stub = new StubExerciseSessionHistoryReadModel([])
         const handler = new GetExerciseSessionHistoryHandler(stub)
 
@@ -30,6 +31,7 @@ describe('GetExerciseSessionHistoryHandler', () => {
             exerciseId: 'ex-1',
             excludeSessionId: undefined,
             limit: 3,
+            offset: 0,
         })
     })
 

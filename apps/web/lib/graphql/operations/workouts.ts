@@ -163,8 +163,13 @@ export const TrainingExecutionSeriesDocument = graphql(`
 `)
 
 export const ExerciseSessionHistoryDocument = graphql(`
-    query ExerciseSessionHistory($exerciseId: ID!, $excludeSessionId: ID, $limit: Int) {
-        exerciseSessionHistory(exerciseId: $exerciseId, excludeSessionId: $excludeSessionId, limit: $limit) {
+    query ExerciseSessionHistory($exerciseId: ID!, $excludeSessionId: ID, $limit: Int, $offset: Int) {
+        exerciseSessionHistory(
+            exerciseId: $exerciseId
+            excludeSessionId: $excludeSessionId
+            limit: $limit
+            offset: $offset
+        ) {
             sessionId
             performedAt
             status

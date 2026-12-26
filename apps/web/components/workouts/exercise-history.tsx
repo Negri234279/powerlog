@@ -40,9 +40,9 @@ function formatPlanned(set: ExerciseSessionHistorySet, units: Units): string {
 
 /**
  * Collapsible "previous marks" panel for one exercise inside a session. Lazily
- * fetches the recent completed sessions of this exercise (excluding the one being
+ * fetches the latest completed sessions of this exercise (excluding the one being
  * viewed) and lists each session's performed sets, so you can see what was hit
- * last time. Uses the accordion transition (grid-rows 0fr↔1fr).
+ * last time; "show more" goes further back, a few sessions at a time. Uses the accordion transition (grid-rows 0fr↔1fr).
  *
  * The marks always belong to **whoever owns the session**: a coach programming for
  * an athlete needs the athlete's numbers, not their own. `athleteId` is set only
@@ -69,7 +69,8 @@ export function ExerciseHistory({
         enabled: open && athleteId !== undefined,
     })
 
-    const { data, isLoading, isError } = athleteId === undefined ? own : theirs
+    const { data, isLoading, isError, hasNextPage, isFetchingNextPage, fetchNextPage } =
+        athleteId === undefined ? own : theirs
 
     const count = data?.length ?? 0
 
@@ -84,7 +85,12 @@ export function ExerciseHistory({
             >
                 <ChevronDown className="t-acc-chevron size-3.5" />
                 {t('previousSessions')}
-                {open && count > 0 ? <span className="text-text-dim">· {count}</span> : null}
+                {open && count > 0 ? (
+                    <span className="text-text-dim">
+                        · {count}
+                        {hasNextPage ? '+' : ''}
+                    </span>
+                ) : null}
             </TrackedButton>
 
             <div className="t-acc-panel">
@@ -92,7 +98,7 @@ export function ExerciseHistory({
                     <div className="pt-3">
                         {isLoading ? (
                             <p className="text-sm text-text-faint">{t('loading')}</p>
-                        ) : isError ? (
+                        ) : isError && count === 0 ? (
                             <p className="text-sm text-text-faint">{t('historyLoadError')}</p>
                         ) : count === 0 ? (
                             <p className="text-sm text-text-faint">{t('noPrevious')}</p>
@@ -126,6 +132,17 @@ export function ExerciseHistory({
                                 ))}
                             </ul>
                         )}
+                        {hasNextPage ? (
+                            <TrackedButton
+                                analyticsId="exercise-history-more"
+                                type="button"
+                                onClick={() => void fetchNextPage()}
+                                disabled={isFetchingNextPage}
+                                className="mt-4 inline-flex w-max rounded-full px-4 py-2 text-sm text-text-dim ring-1 ring-hairline transition-colors duration-300 hover:bg-white/[0.04] hover:text-text disabled:opacity-60"
+                            >
+                                {isFetchingNextPage ? t('loading') : t('showMoreSessions')}
+                            </TrackedButton>
+                        ) : null}
                     </div>
                 </div>
             </div>

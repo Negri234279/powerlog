@@ -170,4 +170,22 @@ describe('Exercise session history (integration)', () => {
             '2026-01-12T00:00:00.000Z',
         ])
     })
+
+    it('pages through every session with the offset, without repeats, until none are left', async () => {
+        const userA = randomUUID()
+        // Two on the same instant: the order between them must hold across pages.
+        const days = ['2026-01-05', '2026-01-12', '2026-01-12', '2026-01-19', '2026-01-26']
+        for (const day of days) {
+            await sessions.save(
+                WorkoutSessionMother.withTree(exA, { userId: userA, performedAt: new Date(`${day}T00:00:00Z`) }),
+            )
+        }
+
+        const page = (offset: number) => history.forExercise({ userId: userA, exerciseId: exA, limit: 2, offset })
+        const pages = [await page(0), await page(2), await page(4), await page(6)]
+
+        expect(pages.map((p) => p.length)).toEqual([2, 2, 1, 0])
+        expect(new Set(pages.flat().map((r) => r.sessionId)).size).toBe(5)
+        expect(pages.flat().map((r) => r.performedAt.toISOString().slice(0, 10))).toEqual([...days].reverse())
+    })
 })

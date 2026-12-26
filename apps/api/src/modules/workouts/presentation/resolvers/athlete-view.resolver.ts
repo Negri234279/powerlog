@@ -55,6 +55,7 @@ import { WorkoutSessionType } from '../types/workout-session.type'
 const uuidArg = z.string().uuid()
 const isoDate = z.string().datetime().optional()
 const limitArg = z.coerce.number().int().min(1).max(50).optional()
+const offsetArg = z.number().int().min(0).optional()
 const statusArg = z.enum(WORKOUT_STATUSES).optional()
 const optionalUuid = z.string().uuid().optional()
 const searchArg = z.string().trim().min(1).max(100).optional()
@@ -224,10 +225,11 @@ export class AthleteViewResolver {
         @Args('excludeSessionId', { type: () => ID, nullable: true }, new ZodValidationPipe(optionalUuid))
         excludeSessionId?: string,
         @Args('limit', { type: () => Int, nullable: true }, new ZodValidationPipe(limitArg)) limit?: number,
+        @Args('offset', { type: () => Int, nullable: true }, new ZodValidationPipe(offsetArg)) offset?: number,
     ): Promise<ExerciseSessionHistoryRow[]> {
         // The previous marks a coach needs while programming are the ATHLETE's, not
         // their own — same read model, run with userId = athleteId.
-        const query = new GetExerciseSessionHistoryQuery(athleteId, exerciseId, excludeSessionId, limit)
+        const query = new GetExerciseSessionHistoryQuery(athleteId, exerciseId, excludeSessionId, limit, offset)
 
         return this.queryBus.execute(query)
     }
