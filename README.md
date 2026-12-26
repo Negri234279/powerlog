@@ -14,14 +14,14 @@ muscle group). Web responsive. No native mobile, no PWA (for now).
 
 ## Requirements
 
-- Node **22** (`.nvmrc`)
-- pnpm **9** (`corepack enable`)
+- Node **26** (`.nvmrc`)
+- pnpm **10** (`npm install -g pnpm@10.34.3`; Node 26 no longer ships corepack)
 - Docker (for Postgres / integration tests via Testcontainers)
 
 ## Getting started
 
 ```bash
-corepack enable
+npm install -g pnpm@10.34.3
 pnpm install
 cp .env.example .env       # fill in values
 pnpm dev                   # runs api + web via turbo
