@@ -16,6 +16,26 @@ import { SetForm, type SetValues } from './set-form'
 import { SetRow } from './set-row'
 import { entryProgress } from './session-progress'
 
+/** Box of the "remove" button, shared with the placeholder that reserves its room. */
+const REMOVE_BUTTON = 'shrink-0 rounded-full px-3 py-1 font-sans text-xs tracking-normal'
+
+/** "1/3" sets done; nothing while the exercise has no sets. */
+function ProgressCounter({ progress, className }: { progress: ReturnType<typeof entryProgress>; className?: string }) {
+    if (progress.total === 0) return null
+
+    return (
+        <span
+            className={cn(
+                'shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] leading-normal tracking-normal tabular-nums',
+                progress.done ? 'bg-pr/10 text-pr' : 'bg-amber/10 text-amber',
+                className,
+            )}
+        >
+            {progress.completed}/{progress.total}
+        </span>
+    )
+}
+
 /** One exercise in a session: its set list + an inline add-set form, plus the
  *  control to remove the whole exercise. The card's ring tracks whether every
  *  set in it has been marked done. */
@@ -97,40 +117,54 @@ export function ExerciseEntry({
             )}
         >
             <div className="inset-hi rounded-[calc(1rem-0.25rem)] bg-surface p-5">
-                <div className="flex items-start justify-between gap-3">
+                <div className="relative">
                     {/* The whole title is the toggle: a long session is mostly
-                        scrolling, and the counter stays readable while collapsed. */}
+                        scrolling, and the counter stays readable while collapsed.
+                        On a phone the counter and "remove" float in the top-right
+                        corner and the name wraps around them: the first line takes
+                        what is left, the following ones the full width. */}
                     <TrackedButton
                         analyticsId="exercise-entry-toggle"
                         type="button"
                         aria-expanded={!collapsed}
+                        aria-label={
+                            progress.total > 0
+                                ? `${exerciseName} ${progress.completed}/${progress.total}`
+                                : exerciseName
+                        }
                         onClick={() => setCollapsed((value) => !value)}
-                        className="flex min-w-0 items-center gap-2.5 text-left"
+                        className="block w-full text-left font-display text-h3 tracking-tight"
                     >
+                        <span className="float-right ml-2 flex h-[1lh] items-center gap-1">
+                            <ProgressCounter progress={progress} className="sm:hidden" />
+                            {/* Holds the place of the real button, which cannot be nested in here. */}
+                            {locked ? null : (
+                                <span aria-hidden className={cn(REMOVE_BUTTON, 'invisible')}>
+                                    {t('entryRemove')}
+                                </span>
+                            )}
+                        </span>
                         <ChevronDown
                             className={cn(
-                                'size-4 shrink-0 text-text-faint transition-transform duration-300',
+                                'mr-2.5 inline-block size-4 align-[-0.05em] text-text-faint transition-transform duration-300',
                                 collapsed && '-rotate-90',
                             )}
                         />
-                        <h2 className="truncate font-display text-h3 tracking-tight">{exerciseName}</h2>
-                        {progress.total > 0 ? (
-                            <span
-                                className={cn(
-                                    'shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] tabular-nums',
-                                    progress.done ? 'bg-pr/10 text-pr' : 'bg-amber/10 text-amber',
-                                )}
-                            >
-                                {progress.completed}/{progress.total}
-                            </span>
-                        ) : null}
+                        <h2 className="inline break-words">{exerciseName}</h2>
+                        <ProgressCounter
+                            progress={progress}
+                            className="relative -top-px ml-2.5 hidden align-middle sm:inline-block"
+                        />
                     </TrackedButton>
                     {locked ? null : (
                         <TrackedButton
                             analyticsId="exercise-entry-remove-open"
                             type="button"
                             onClick={() => setRemoval({ confirming: true, error: null })}
-                            className="shrink-0 rounded-full px-3 py-1 text-xs text-text-dim transition-colors duration-300 hover:bg-white/[0.04] hover:text-ember"
+                            className={cn(
+                                REMOVE_BUTTON,
+                                'absolute right-0 top-0 text-text-dim transition-colors duration-300 hover:bg-white/[0.04] hover:text-ember',
+                            )}
                         >
                             {t('entryRemove')}
                         </TrackedButton>
