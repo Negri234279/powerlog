@@ -5,6 +5,13 @@ import { daysSinceLast, strengthTrend } from '../../domain/recent-strength'
 import { techniqueRules } from './technique-answer'
 
 /**
+ * Stored with every proposal, so how a plan turned out can be traced to what the
+ * model was told. Raise it whenever the prompt or the data in it changes; a spec
+ * fails if you forget.
+ */
+export const SESSION_PLAN_PROMPT_VERSION = 2
+
+/**
  * The model's whole job, stated once. Two rules matter more than the coaching:
  * it must answer with JSON only, and it must only ever name entry ids it was
  * given — that is what stops it from programming exercises the session doesn't

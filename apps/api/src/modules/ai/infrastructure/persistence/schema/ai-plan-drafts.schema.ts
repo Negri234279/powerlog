@@ -46,6 +46,8 @@ export const aiPlanDrafts = pgTable(
         parentDraftId: uuid('parent_draft_id').references((): AnyPgColumn => aiPlanDrafts.id, {
             onDelete: 'set null',
         }),
+        // Which instructions produced it; null on drafts older than the column.
+        promptVersion: integer('prompt_version'),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
         updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
     },

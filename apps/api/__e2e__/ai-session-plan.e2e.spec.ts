@@ -40,7 +40,7 @@ function historyWeightsIn(call: LlmCompletionRequest | undefined): (number | nul
     const start = content.lastIndexOf('\n\n{')
     if (start === -1) throw new Error('the plan prompt carried no JSON payload')
 
-    const payload = JSON.parse(content.slice(start)) as {
+    const payload = JSON.parse(content.slice(start, content.lastIndexOf('}') + 1)) as {
         exercises: { recentSessions: { sets: { weightKg: number | null }[] }[] }[]
     }
 

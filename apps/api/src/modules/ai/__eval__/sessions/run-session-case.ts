@@ -10,6 +10,7 @@ import {
     LlmProviderClient,
 } from '../../../../ai/llm-provider.port'
 import { LlmProviderRegistry } from '../../../../ai/llm-provider.registry'
+import type { ProfileSnapshotReader } from '../../../../shared/contracts/profile-snapshot-reader'
 import type { AiProviderResolver } from '../../application/services/ai-provider-resolver.service'
 import { AiConversation } from '../../application/services/ai-conversation.service'
 import { SetPrescriber } from '../../application/services/set-prescriber.service'
@@ -74,7 +75,8 @@ export async function runSessionCase(
         warn: ({ err }: { err: Error }) => client.rejections.push(err.message),
     } as unknown as PinoLogger
     const events = { publish: () => undefined } as unknown as EventBus
-    const conversation = new AiConversation(cipher, new LlmProviderRegistry([client]), logger, events)
+    const profiles = { read: async () => ({ locale: 'es' }) } as unknown as ProfileSnapshotReader
+    const conversation = new AiConversation(cipher, new LlmProviderRegistry([client]), logger, events, profiles)
     const prescriber = new SetPrescriber(undefined as unknown as AiProviderResolver, conversation)
     const config = AiProviderConfigAggregate.create({
         userId: 'eval',

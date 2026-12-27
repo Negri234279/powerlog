@@ -50,7 +50,12 @@ export class DrizzleAiPlanDraftRepository extends AiPlanDraftRepository {
                 .values(row)
                 .onConflictDoUpdate({
                     target: aiPlanDrafts.id,
-                    set: { status: row.status, model: row.model, updatedAt: row.updatedAt },
+                    set: {
+                        status: row.status,
+                        model: row.model,
+                        promptVersion: row.promptVersion,
+                        updatedAt: row.updatedAt,
+                    },
                 })
 
             await tx.delete(aiPlanDraftSets).where(eq(aiPlanDraftSets.draftId, draft.id))

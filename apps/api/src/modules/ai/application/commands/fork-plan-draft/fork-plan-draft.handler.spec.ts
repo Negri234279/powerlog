@@ -10,7 +10,7 @@ import {
     StubSessionPlanContextReader,
     stubRegistry,
 } from '../../../../../../tests/doubles/ai'
-import { FakeEntitlements, RecordingEventBus, silentLogger } from '../../../../../../tests/doubles/shared'
+import { FakeEntitlements, FakeProfiles, RecordingEventBus, silentLogger } from '../../../../../../tests/doubles/shared'
 import { AiPlanDraftMother, AiProviderConfigMother, SessionPlanContextMother } from '../../../../../../tests/mothers/ai'
 import { FeatureNotInPlanError } from '../../../../../shared/contracts/entitlements'
 import type { SessionPlanContext } from '../../../../../shared/contracts/session-plan-context'
@@ -41,6 +41,7 @@ describe('ForkPlanDraftHandler', () => {
                     stubRegistry(openai),
                     silentLogger(),
                     new RecordingEventBus().asEventBus(),
+                    new FakeProfiles(),
                 ),
             ),
             entitlements,

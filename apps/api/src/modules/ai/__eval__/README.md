@@ -72,3 +72,23 @@ the Markdown report go to `apps/api/out/ai-eval/` (git-ignored).
   after a rule changes (not after a case's data changes).
 - The report also says how much the weight moves between runs of the same case.
 - Rules catch bad plans; they cannot tell a good plan from a great one.
+
+# Real training
+
+`sessions/real-outcomes.sql` says how accepted plans went once trained, by prompt
+version and model. It only reads. Run it against any database with the app's schema:
+
+```bash
+docker exec -i <postgres> psql -U <user> -d <db> -f - < apps/api/src/modules/ai/__eval__/sessions/real-outcomes.sql
+```
+
+- `completadas_pct` / `falladas_pct`: sets marked done or failed, over the sets proposed.
+- `corregidas_pct`: sets whose weight or reps someone changed after accepting.
+- `rpe_real_menos_plan`: above 0, plans feel harder than intended; below 0, easier.
+- `anterior` groups the plans from before versions were stored.
+
+A refused proposal counts under the version that made it, and regenerating counts as
+refusing. With few sessions the numbers say little: look at `series` first.
+
+The version is `SESSION_PLAN_PROMPT_VERSION`. A spec fails when the prompt changes and
+the version does not.

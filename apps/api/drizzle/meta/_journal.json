@@ -505,6 +505,13 @@
       "when": 1798388275031,
       "tag": "0071_ai_draft_techniques",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1798404264004,
+      "tag": "0072_plan_prompt_version",
+      "breakpoints": true
     }
   ]
 }

@@ -4,9 +4,11 @@ import { PinoLogger } from 'nestjs-pino'
 
 import { CommandBusSessionPlanApplier } from '../../planning/command-bus-session-plan-applier'
 import { QueryBusMesocycleDesignContextReader } from '../../planning/query-bus-mesocycle-design-context-reader'
+import { QueryBusProfileSnapshotReader } from '../../account/query-bus-profile-snapshot-reader'
 import { QueryBusSessionPlanContextReader } from '../../planning/query-bus-session-plan-context-reader'
 import { MesocycleDesignContextReader } from '../../shared/contracts/mesocycle-design-context'
 import { SessionPlanApplier } from '../../shared/contracts/session-plan-applier'
+import { ProfileSnapshotReader } from '../../shared/contracts/profile-snapshot-reader'
 import { SessionPlanContextReader } from '../../shared/contracts/session-plan-context'
 import { BullQueueFactory } from '../../queue/bull-queue.factory'
 import { AuthModule } from '../auth/auth.module'
@@ -57,6 +59,7 @@ const ADAPTERS: Provider[] = [
     { provide: ModelPricing, useClass: StaticModelPricing },
     { provide: AiGenerationMetrics, useClass: PrometheusAiGenerationMetrics },
     // Cross-module contracts, bridged over the CQRS buses and handled by workouts.
+    { provide: ProfileSnapshotReader, useClass: QueryBusProfileSnapshotReader },
     { provide: SessionPlanContextReader, useClass: QueryBusSessionPlanContextReader },
     { provide: SessionPlanApplier, useClass: CommandBusSessionPlanApplier },
     { provide: MesocycleDesignContextReader, useClass: QueryBusMesocycleDesignContextReader },

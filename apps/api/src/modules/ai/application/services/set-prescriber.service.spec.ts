@@ -6,7 +6,7 @@ import {
     StubLlmProviderClient,
     stubRegistry,
 } from '../../../../../tests/doubles/ai'
-import { RecordingEventBus, silentLogger } from '../../../../../tests/doubles/shared'
+import { FakeProfiles, RecordingEventBus, silentLogger } from '../../../../../tests/doubles/shared'
 import { AiProviderConfigMother, SessionPlanContextMother } from '../../../../../tests/mothers/ai'
 import {
     AiModelNotSelectedError,
@@ -46,6 +46,7 @@ describe('SetPrescriber', () => {
                 stubRegistry(openai),
                 silentLogger(),
                 new RecordingEventBus().asEventBus(),
+                new FakeProfiles(),
             ),
         )
 
@@ -169,7 +170,7 @@ describe('SetPrescriber', () => {
             await buildPrescriber().prescribe(configuredDefault(), context)
 
             const prompt = openai.completeCalls[0]!.messages[0]!.content
-            const payload = JSON.parse(prompt.slice(prompt.indexOf('{')))
+            const payload = JSON.parse(prompt.slice(prompt.indexOf('{'), prompt.lastIndexOf('}') + 1))
             expect(payload.trainingBlock).toMatchObject({ week: 4, weekLabel: 'Deload' })
             expect(payload.muscleVolume[0]).toMatchObject({ last7Days: 20 })
             expect(payload.exercises[0]).toMatchObject({ daysSinceLastTime: 7, strengthTrend: null })

@@ -32,6 +32,7 @@ interface DraftOverrides {
     request?: string
     requestId?: string
     rationaleId?: string
+    promptVersion?: number | null
     now?: Date
 }
 
@@ -48,6 +49,7 @@ export const AiPlanDraftMother = {
             sets: overrides.sets ?? [planDraftSet()],
             rationale: 'Held the top set and added a back-off.',
             rationaleId: overrides.rationaleId ?? 'message-1',
+            promptVersion: overrides.promptVersion ?? null,
             request: overrides.request
                 ? { id: overrides.requestId ?? 'message-0', content: overrides.request }
                 : undefined,

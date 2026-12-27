@@ -6,7 +6,7 @@ import { AiPlanDraftNotFoundError, SessionNotProgrammableError } from '../../../
 import { AiPlanDraftRepository } from '../../../domain/repositories/ai-plan-draft.repository'
 import { Clock } from '../../ports/clock.port'
 import { IdGenerator } from '../../ports/id-generator.port'
-import { buildRefinePrompt } from '../../services/plan-prompt.service'
+import { buildRefinePrompt, SESSION_PLAN_PROMPT_VERSION } from '../../services/plan-prompt.service'
 import { SetPrescriber } from '../../services/set-prescriber.service'
 import { type AiPlanDraftView, toAiPlanDraftView } from '../../views/ai-plan-draft.view'
 import { RefinePlanDraftCommand } from './refine-plan-draft.command'
@@ -52,7 +52,15 @@ export class RefinePlanDraftHandler implements ICommandHandler<RefinePlanDraftCo
         // Recorded only once the model answered: a failed call leaves no trace of
         // a request that was never acted on.
         draft.addMessage({ id: this.ids.uuid(), role: 'user', content: command.message }, now)
-        draft.revise(parsed.sets, { rationaleId: this.ids.uuid(), rationale: parsed.rationale }, now)
+        draft.revise(
+            parsed.sets,
+            {
+                rationaleId: this.ids.uuid(),
+                rationale: parsed.rationale,
+                promptVersion: SESSION_PLAN_PROMPT_VERSION,
+            },
+            now,
+        )
 
         await this.drafts.save(draft)
 

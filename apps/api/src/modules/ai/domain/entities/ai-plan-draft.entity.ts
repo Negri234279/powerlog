@@ -46,6 +46,8 @@ export interface AiPlanDraftProps {
      * fork stands on its own, so nothing about it reads through the parent.
      */
     parentDraftId: string | null
+    /** Which instructions produced the current sets. Null for drafts from before this was kept. */
+    promptVersion: number | null
     createdAt: Date
     updatedAt: Date
 }
@@ -80,6 +82,7 @@ export class AiPlanDraftAggregate {
         request?: { id: string; content: string }
         /** Set when this draft continues a resolved one. */
         parentDraftId?: string | null
+        promptVersion: number | null
         now: Date
     }): AiPlanDraftAggregate {
         assertIntensityIsUnambiguous(input.sets)
@@ -116,6 +119,7 @@ export class AiPlanDraftAggregate {
                 }),
             ],
             parentDraftId: input.parentDraftId ?? null,
+            promptVersion: input.promptVersion,
             createdAt: input.now,
             updatedAt: input.now,
         })
@@ -154,6 +158,8 @@ export class AiPlanDraftAggregate {
             rationale: source.lastRationale,
             rationaleId: input.rationaleId,
             parentDraftId: source.id,
+            // The sets are the source's until someone asks for a change.
+            promptVersion: source.promptVersion,
             now: input.now,
         })
     }
@@ -181,11 +187,16 @@ export class AiPlanDraftAggregate {
     }
 
     /** Replace the proposal with a revised one, and record its rationale. */
-    revise(sets: PlanDraftSet[], input: { rationaleId: string; rationale: string }, now: Date): void {
+    revise(
+        sets: PlanDraftSet[],
+        input: { rationaleId: string; rationale: string; promptVersion: number },
+        now: Date,
+    ): void {
         this.requireOpen()
         assertIntensityIsUnambiguous(sets)
 
         this.props.sets = sets
+        this.props.promptVersion = input.promptVersion
         this.props.messages.push(
             AiPlanMessageEntity.create({
                 id: input.rationaleId,
@@ -244,6 +255,9 @@ export class AiPlanDraftAggregate {
     }
     get parentDraftId(): string | null {
         return this.props.parentDraftId
+    }
+    get promptVersion(): number | null {
+        return this.props.promptVersion
     }
     get createdAt(): Date {
         return this.props.createdAt

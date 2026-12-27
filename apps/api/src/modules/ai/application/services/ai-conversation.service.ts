@@ -4,6 +4,8 @@ import { PinoLogger } from 'nestjs-pino'
 
 import type { LlmMessage, LlmSystemBlock } from '../../../../ai/llm-provider.port'
 import { LlmProviderRegistry } from '../../../../ai/llm-provider.registry'
+import { ProfileSnapshotReader } from '../../../../shared/contracts/profile-snapshot-reader'
+import { type SupportedLocale, toSupportedLocale } from '../../../../shared/i18n/locale'
 import type { AiProviderConfigAggregate } from '../../domain/entities/ai-provider-config.entity'
 import { AiUsageRecordedEvent } from '../events/ai-usage-recorded.event'
 import { SecretCipher } from '../ports/secret-cipher.port'
@@ -21,6 +23,25 @@ const MAX_TOKENS = 16000
 /** Nudge sent back when the model's previous answer failed validation. */
 function buildRetryPrompt(reason: string): string {
     return `Your previous answer was rejected: ${reason}\n\nAnswer again with the JSON object only.`
+}
+
+const LANGUAGE: Record<SupportedLocale, string> = {
+    en: 'English',
+    // Left to itself it translates the names word by word: a row became "la fila".
+    es: 'Spanish, with the exercise names a Spanish gym uses (Barbell Row is "remo con barra", Deadlift is "peso muerto", Bench Press is "press de banca")',
+}
+
+/**
+ * The prompts are in English and models answer in the language they are asked in,
+ * so the user's own has to be named. The locale is free text in the profile: only
+ * a supported language ever reaches the prompt, never the text itself.
+ */
+function languageInstruction(locale: string | null): string {
+    const language = locale
+        ? LANGUAGE[toSupportedLocale(locale)]
+        : 'the language the athlete writes in, or English if they wrote nothing'
+
+    return `Write every text meant for people (rationale, notes, names, labels) in ${language}. Keep JSON keys, ids, slugs and the fixed values you were given exactly as they are.`
 }
 
 export interface AiConversationRequest {
@@ -56,6 +77,7 @@ export class AiConversation {
         private readonly providers: LlmProviderRegistry,
         private readonly logger: PinoLogger,
         private readonly eventBus: EventBus,
+        private readonly profiles: ProfileSnapshotReader,
     ) {
         this.logger.setContext(AiConversation.name)
     }
@@ -73,7 +95,11 @@ export class AiConversation {
         const apiKey = this.cipher.decrypt(config.encryptedKey)
         const client = this.providers.for(config.provider.value)
         const model = request.model ?? (config.model as string)
-        const messages = [...request.messages]
+        // In the first message, not in `system`: that prefix is cached across users.
+        const instruction = languageInstruction(await this.localeOf(config.userId))
+        const messages = request.messages.map((message, index) =>
+            index === 0 ? { ...message, content: `${message.content}\n\n${instruction}` } : message,
+        )
 
         for (let attempt = 1; attempt <= 2; attempt++) {
             const completion = await client.complete({
@@ -121,5 +147,16 @@ export class AiConversation {
 
         // Unreachable: the loop either returns or throws on its second pass.
         throw onExhausted()
+    }
+
+    /** Whoever asked reads the answer. Failing to know their language must not cost them the plan. */
+    private async localeOf(userId: string): Promise<string | null> {
+        try {
+            return (await this.profiles.read(userId))?.locale ?? null
+        } catch (err) {
+            this.logger.warn({ err }, 'could not read the language to answer in')
+
+            return null
+        }
     }
 }

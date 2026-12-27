@@ -39,6 +39,7 @@ export const AiPlanDraftMapper = {
                 }),
             ),
             parentDraftId: draft.parentDraftId,
+            promptVersion: draft.promptVersion,
             createdAt: draft.createdAt,
             updatedAt: draft.updatedAt,
         })
@@ -54,6 +55,7 @@ export const AiPlanDraftMapper = {
             model: draft.model,
             status: draft.status.value,
             parentDraftId: draft.parentDraftId,
+            promptVersion: draft.promptVersion,
             createdAt: draft.createdAt,
             updatedAt: draft.updatedAt,
         }

@@ -10,7 +10,7 @@ import {
     StubSessionPlanContextReader,
     stubRegistry,
 } from '../../../../../../tests/doubles/ai'
-import { RecordingEventBus, silentLogger } from '../../../../../../tests/doubles/shared'
+import { FakeProfiles, RecordingEventBus, silentLogger } from '../../../../../../tests/doubles/shared'
 import { AiPlanDraftMother, AiProviderConfigMother, SessionPlanContextMother } from '../../../../../../tests/mothers/ai'
 import { AiPlanDraftNotFoundError, AiPlanDraftNotOpenError } from '../../../domain/errors/ai-plan.errors'
 import { AiConversation } from '../../services/ai-conversation.service'
@@ -77,6 +77,7 @@ describe('RefinePlanDraftHandler', () => {
                     stubRegistry(openai),
                     silentLogger(),
                     new RecordingEventBus().asEventBus(),
+                    new FakeProfiles(),
                 ),
             ),
             new FakeClock(),

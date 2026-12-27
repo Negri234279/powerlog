@@ -6,7 +6,7 @@ import { AiPlanDraftAggregate } from './ai-plan-draft.entity'
 
 const LATER = new Date('2026-02-01T00:00:00.000Z')
 
-const revision = { rationaleId: 'message-2', rationale: 'Backed off the volume.' }
+const revision = { rationaleId: 'message-2', rationale: 'Backed off the volume.', promptVersion: 2 }
 
 describe('AiPlanDraftAggregate', () => {
     it('starts open, carrying the model’s rationale as its first message', () => {
@@ -94,6 +94,14 @@ describe('AiPlanDraftAggregate', () => {
             expect(fork.entryId).toBe(source.entryId)
             expect(fork.sets).toEqual(source.sets)
             expect(fork.parentDraftId).toBe(source.id)
+        })
+
+        it('keeps the prompt version of the sets it carries until they are revised', () => {
+            const fork = forkOf(AiPlanDraftMother.open({ promptVersion: 1 }))
+            expect(fork.promptVersion).toBe(1)
+
+            fork.revise([planDraftSet()], revision, LATER)
+            expect(fork.promptVersion).toBe(2)
         })
 
         it('copies the sets rather than sharing them', () => {

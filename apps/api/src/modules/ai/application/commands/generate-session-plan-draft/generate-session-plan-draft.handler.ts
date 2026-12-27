@@ -8,6 +8,7 @@ import { SessionNotProgrammableError } from '../../../domain/errors/ai-plan.erro
 import { AiPlanDraftRepository } from '../../../domain/repositories/ai-plan-draft.repository'
 import { Clock } from '../../ports/clock.port'
 import { IdGenerator } from '../../ports/id-generator.port'
+import { SESSION_PLAN_PROMPT_VERSION } from '../../services/plan-prompt.service'
 import { SetPrescriber } from '../../services/set-prescriber.service'
 import { type AiPlanDraftView, toAiPlanDraftView } from '../../views/ai-plan-draft.view'
 import { GenerateSessionPlanDraftCommand } from './generate-session-plan-draft.command'
@@ -71,6 +72,7 @@ export class GenerateSessionPlanDraftHandler implements ICommandHandler<
             sets: parsed.sets,
             rationale: parsed.rationale,
             rationaleId: this.ids.uuid(),
+            promptVersion: SESSION_PLAN_PROMPT_VERSION,
             // Kept in the thread so a later refinement — and the athlete — can see
             // what was asked for in the first place.
             ...(command.extraInfo ? { request: { id: this.ids.uuid(), content: command.extraInfo } } : {}),
