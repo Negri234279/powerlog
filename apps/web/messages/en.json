@@ -546,6 +546,7 @@
         "statusCompleted": "Completed",
         "noMatchingExercises": "No exercises match the filter.",
         "reorder": "Reorder",
+        "reorderApply": "Apply order",
         "reorderTitle": "Reorder exercises",
         "reorderHint": "Drag an exercise by its handle, or use the arrows.",
         "reorderUp": "Move {name} up",

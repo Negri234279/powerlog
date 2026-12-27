@@ -4,10 +4,8 @@ import { useTranslations } from 'next-intl'
 import { type MouseEvent, type PointerEvent, useLayoutEffect, useRef, useState } from 'react'
 
 import { cn } from '@/lib/cn'
-import { type ExerciseEntryData, useReorderExerciseEntries } from '@/lib/graphql/hooks/use-workouts'
-import { useErrorMessage } from '@/lib/graphql/use-error-message'
 import { FormError } from '@/components/ui/form-error'
-import { ChevronDown, Grip } from '@/components/ui/icons'
+import { ArrowsUpDown, ChevronDown, Grip } from '@/components/ui/icons'
 import { TrackedButton } from '@/components/ui/tracked'
 
 /** Space between rows; must match the list's `gap-2`. */
@@ -63,26 +61,33 @@ function shiftOf(index: number, drag: Drag | null): number {
 }
 
 /**
- * The session's exercises as a compact list to reorder: drag a row by its handle,
- * or move it one place with the arrows (which also cover keyboard and screen
- * readers). Nothing is sent until saved, so cancelling is free.
+ * Exercises as a compact list to reorder: drag a row by its handle, or move it
+ * one place with the arrows (which also cover keyboard and screen readers).
+ * Shared by the session and the template form: the new order is only handed over
+ * on save, so cancelling is free.
  */
 export function ExerciseReorder({
-    sessionId,
-    entries,
-    nameOf,
+    analyticsId,
+    items,
+    saveLabel,
+    pending = false,
+    error = null,
+    onSave,
     onClose,
 }: {
-    sessionId: string
-    entries: ExerciseEntryData[]
-    nameOf: (entry: ExerciseEntryData) => string
+    /** Stable prefix for the telemetry ids of the controls. */
+    analyticsId: string
+    items: readonly { id: string; name: string }[]
+    saveLabel: string
+    pending?: boolean
+    error?: string | null
+    /** Gets every id in the new order; not called when nothing moved. */
+    onSave: (ids: string[]) => void
     onClose: () => void
 }) {
     const t = useTranslations('workouts')
-    const errorMessage = useErrorMessage()
-    const reorder = useReorderExerciseEntries()
     const listRef = useRef<HTMLOListElement>(null)
-    const [draft, setDraft] = useState(() => entries.map((entry) => entry.id))
+    const [draft, setDraft] = useState(() => items.map((item) => item.id))
     const [drag, setDrag] = useState<Drag | null>(null)
     const [announcement, setAnnouncement] = useState('')
     /** Where each row was on screen just before a move, and which one moved. */
@@ -114,14 +119,14 @@ export function ExerciseReorder({
         }
     })
 
-    // The session can change under us (a coach adding an exercise): drop what is
+    // The list can change under us (a coach adding an exercise): drop what is
     // gone and append what is new, so the draft is always a complete order.
-    const byId = new Map(entries.map((entry) => [entry.id, entry]))
+    const nameById = new Map(items.map((item) => [item.id, item.name]))
     const order = [
-        ...draft.filter((id) => byId.has(id)),
-        ...entries.filter((entry) => !draft.includes(entry.id)).map((entry) => entry.id),
+        ...draft.filter((id) => nameById.has(id)),
+        ...items.filter((item) => !draft.includes(item.id)).map((item) => item.id),
     ]
-    const changed = order.some((id, i) => id !== entries[i]?.id)
+    const changed = order.some((id, i) => id !== items[i]?.id)
 
     function moveTo(from: number, to: number) {
         slideFrom.current = {
@@ -132,7 +137,7 @@ export function ExerciseReorder({
         }
         if (from === to) return
         setDraft(move(order, from, to))
-        const name = nameOf(byId.get(order[from]!)!)
+        const name = nameById.get(order[from]!) ?? ''
         setAnnouncement(t('reorderMoved', { name, position: to + 1, total: order.length }))
     }
 
@@ -145,7 +150,7 @@ export function ExerciseReorder({
     }
 
     function onDragStart(event: PointerEvent<HTMLElement>, index: number) {
-        if (drag || reorder.isPending || event.button !== 0) return
+        if (drag || pending || event.button !== 0) return
         event.currentTarget.setPointerCapture(event.pointerId)
         setDrag({
             from: index,
@@ -168,12 +173,9 @@ export function ExerciseReorder({
         moveTo(drag.from, drag.to)
     }
 
-    function onSave() {
-        if (!changed) {
-            onClose()
-            return
-        }
-        reorder.mutate({ sessionId, entryIds: order }, { onSuccess: onClose })
+    function handleSave() {
+        if (changed) onSave(order)
+        else onClose()
     }
 
     const arrowClass =
@@ -185,31 +187,31 @@ export function ExerciseReorder({
                 <h2 className="font-display text-h3 tracking-tight">{t('reorderTitle')}</h2>
                 <div className="ml-auto flex items-center gap-2">
                     <TrackedButton
-                        analyticsId="session-reorder-cancel"
+                        analyticsId={`${analyticsId}-cancel`}
                         type="button"
                         onClick={onClose}
-                        disabled={reorder.isPending}
+                        disabled={pending}
                         className="rounded-full px-3 py-2 text-sm text-text-dim transition-colors duration-300 hover:text-text disabled:opacity-60"
                     >
                         {t('cancel')}
                     </TrackedButton>
                     <TrackedButton
-                        analyticsId="session-reorder-save"
+                        analyticsId={`${analyticsId}-save`}
                         type="button"
-                        onClick={onSave}
-                        disabled={reorder.isPending || drag !== null}
+                        onClick={handleSave}
+                        disabled={pending || drag !== null}
                         className="rounded-full bg-pr/15 px-4 py-2 text-sm font-medium text-pr ring-1 ring-pr/30 transition-colors duration-300 hover:bg-pr/25 disabled:opacity-60"
                     >
-                        {reorder.isPending ? t('saving') : t('save')}
+                        {pending ? t('saving') : saveLabel}
                     </TrackedButton>
                 </div>
             </div>
             <p className="mt-1 text-sm text-text-dim">{t('reorderHint')}</p>
-            <FormError error={reorder.error ? errorMessage(reorder.error) : null} className="mt-3" />
+            <FormError error={error} className="mt-3" />
 
             <ol ref={listRef} className="mt-4 flex flex-col gap-2">
                 {order.map((id, index) => {
-                    const name = nameOf(byId.get(id)!)
+                    const name = nameById.get(id) ?? ''
                     const dragged = drag?.from === index
                     const shift = shiftOf(index, drag)
 
@@ -245,20 +247,20 @@ export function ExerciseReorder({
                             </span>
                             <span className="min-w-0 flex-1 break-words text-sm text-text">{name}</span>
                             <TrackedButton
-                                analyticsId="session-reorder-up"
+                                analyticsId={`${analyticsId}-up`}
                                 type="button"
                                 onClick={(event) => onArrow(event, index, index - 1)}
-                                disabled={index === 0 || reorder.isPending}
+                                disabled={index === 0 || pending}
                                 aria-label={t('reorderUp', { name })}
                                 className={arrowClass}
                             >
                                 <ChevronDown className="size-5 rotate-180" />
                             </TrackedButton>
                             <TrackedButton
-                                analyticsId="session-reorder-down"
+                                analyticsId={`${analyticsId}-down`}
                                 type="button"
                                 onClick={(event) => onArrow(event, index, index + 1)}
-                                disabled={index === order.length - 1 || reorder.isPending}
+                                disabled={index === order.length - 1 || pending}
                                 aria-label={t('reorderDown', { name })}
                                 className={arrowClass}
                             >
@@ -272,5 +274,23 @@ export function ExerciseReorder({
                 {announcement}
             </p>
         </section>
+    )
+}
+
+/** Opens the list above; sits right over the exercises it reorders. */
+export function ReorderButton({ analyticsId, onClick }: { analyticsId: string; onClick: () => void }) {
+    const t = useTranslations('workouts')
+
+    return (
+        <div className="flex justify-end">
+            <TrackedButton
+                analyticsId={analyticsId}
+                type="button"
+                onClick={onClick}
+                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm text-text-dim ring-1 ring-hairline transition-colors duration-300 hover:bg-white/[0.04] hover:text-text"
+            >
+                <ArrowsUpDown className="size-4" /> {t('reorder')}
+            </TrackedButton>
+        </div>
     )
 }

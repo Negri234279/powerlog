@@ -473,6 +473,112 @@ describe('Coach mesocycles for an athlete', () => {
     })
 })
 
+describe('Who may reorder the exercises of a session', () => {
+    /** Two exercises in a session, and the ways to reorder it and read it back. */
+    async function twoExercises(sessionId: string, ownerAccess: string) {
+        const exerciseId = await anExerciseId(ownerAccess)
+        const add = `mutation { addExerciseEntry(input: { sessionId: "${sessionId}", exerciseId: "${exerciseId}" }) { entries { id } } }`
+        await gql(add, ownerAccess)
+        const added = await gql(add, ownerAccess)
+        const original: string[] = added.body.data.addExerciseEntry.entries.map((e: { id: string }) => e.id)
+        const reversed = JSON.stringify([...original].reverse())
+
+        return {
+            original,
+            reverseAs: (access: string) =>
+                gql(
+                    `mutation { reorderExerciseEntries(sessionId: "${sessionId}", entryIds: ${reversed}) { id } }`,
+                    access,
+                ),
+            orderAs: async (access: string): Promise<string[]> => {
+                const res = await gql(`query { workoutSession(id: "${sessionId}") { entries { id } } }`, access)
+                return res.body.data.workoutSession.entries.map((e: { id: string }) => e.id)
+            },
+        }
+    }
+
+    async function planFor(athleteId: string, coachAccess: string): Promise<string> {
+        const res = await gql(
+            `mutation { planWorkoutSession(input: { athleteId: "${athleteId}" }) { id } }`,
+            coachAccess,
+        )
+        return res.body.data.planWorkoutSession.id
+    }
+
+    it('rejects a coach on a session their athlete created, even though they can read it', async () => {
+        const { coachAccess, athlete } = await linkedCoachAndAthlete()
+        const own = await gql(`mutation { createWorkoutSession { id } }`, athlete.access)
+        const session = await twoExercises(own.body.data.createWorkoutSession.id, athlete.access)
+
+        const attempt = await session.reverseAs(coachAccess)
+
+        expect(attempt.body.errors[0].extensions.code).toBe('WORKOUT_SESSION_NOT_FOUND')
+        expect(await session.orderAs(athlete.access)).toEqual(session.original)
+    })
+
+    it('rejects everyone but the planner and the athlete on a planned session', async () => {
+        const { coachAccess, athlete } = await linkedCoachAndAthlete()
+        const session = await twoExercises(await planFor(athlete.userId, coachAccess), coachAccess)
+
+        // Another coach of the very same athlete, who did not plan this session.
+        const second = await register('second@example.com')
+        const promoted = await gql(`mutation { becomeCoach { role } }`, second.access)
+        const secondAccess = cookiePair(setCookies(promoted), COOKIE.access)!
+        const invited = await gql(`mutation { inviteAthlete(email: "athlete@example.com") { id } }`, secondAccess)
+        const accepted = await gql(
+            `mutation { acceptInvitation(id: "${invited.body.data.inviteAthlete.id}") { status } }`,
+            athlete.access,
+        )
+        expect(accepted.body.errors).toBeUndefined()
+        const stranger = await register('stranger@example.com')
+
+        for (const access of [secondAccess, stranger.access]) {
+            const attempt = await session.reverseAs(access)
+            expect(attempt.body.errors[0].extensions.code).toBe('WORKOUT_SESSION_NOT_FOUND')
+        }
+        expect(await session.orderAs(coachAccess)).toEqual(session.original)
+    })
+
+    it('rejects the coach who planned it once the athlete is no longer theirs', async () => {
+        const { coachAccess, athlete } = await linkedCoachAndAthlete()
+        const session = await twoExercises(await planFor(athlete.userId, coachAccess), coachAccess)
+        await gql(`mutation { removeAthlete(athleteId: "${athlete.userId}") }`, coachAccess)
+
+        const attempt = await session.reverseAs(coachAccess)
+
+        expect(attempt.body.errors[0].extensions.code).toBe('WORKOUT_SESSION_NOT_FOUND')
+        expect(await session.orderAs(athlete.access)).toEqual(session.original)
+    })
+
+    it('keeps templates to their owner: neither the coach nor the athlete can reorder the other’s', async () => {
+        const { coachAccess, athlete } = await linkedCoachAndAthlete()
+        const catalog = await gql(`query { exercises(category: "squat") { id } }`, coachAccess)
+        const ids: string[] = catalog.body.data.exercises.slice(0, 2).map((e: { id: string }) => e.id)
+        const input = (order: string[]) =>
+            `{ name: "Mine", exercises: [${order.map((id) => `{ exerciseId: "${id}", sets: [] }`).join(', ')}] }`
+
+        for (const [owner, other] of [
+            [coachAccess, athlete.access],
+            [athlete.access, coachAccess],
+        ] as const) {
+            const created = await gql(`mutation { createWorkoutTemplate(input: ${input(ids)}) { id } }`, owner)
+            expect(created.body.errors).toBeUndefined()
+            const templateId: string = created.body.data.createWorkoutTemplate.id
+
+            const attempt = await gql(
+                `mutation { updateWorkoutTemplate(id: "${templateId}", input: ${input([...ids].reverse())}) { id } }`,
+                other,
+            )
+            expect(attempt.body.errors[0].extensions.code).toBe('WORKOUT_TEMPLATE_NOT_FOUND')
+
+            const kept = await gql(`query { workoutTemplate(id: "${templateId}") { exercises { exerciseId } } }`, owner)
+            expect(kept.body.data.workoutTemplate.exercises.map((e: { exerciseId: string }) => e.exerciseId)).toEqual(
+                ids,
+            )
+        }
+    })
+})
+
 describe('Ending the coaching relationship', () => {
     it('cuts the ex-coach off from the athlete, who keeps everything that was planned', async () => {
         const { coachAccess, athlete } = await linkedCoachAndAthlete()

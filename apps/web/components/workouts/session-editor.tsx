@@ -12,6 +12,7 @@ import {
     useCompleteWorkoutSession,
     useDeleteWorkoutSession,
     useExercises,
+    useReorderExerciseEntries,
     useWorkoutSession,
 } from '@/lib/graphql/hooks/use-workouts'
 import { formatSessionDate } from '@/lib/format-date'
@@ -19,11 +20,11 @@ import { unitsOf } from '@/lib/units'
 import { AddExercise } from '@/components/workouts/add-exercise'
 import { AiPlanPanel } from '@/components/workouts/ai-plan-panel'
 import { ExerciseEntry } from '@/components/workouts/exercise-entry'
-import { ExerciseReorder } from '@/components/workouts/exercise-reorder'
+import { ExerciseReorder, ReorderButton } from '@/components/workouts/exercise-reorder'
 import { SessionProgress, entryProgress, sessionProgress } from '@/components/workouts/session-progress'
 import { ConfirmModal } from '@/components/ui/confirm-modal'
 import { FormError } from '@/components/ui/form-error'
-import { ArrowsUpDown, Check, Lock, Pencil } from '@/components/ui/icons'
+import { Check, Lock, Pencil } from '@/components/ui/icons'
 import { MultiSelect } from '@/components/ui/multi-select'
 import { TrackedButton, TrackedLink } from '@/components/ui/tracked'
 import type { BackLink } from '@/components/workouts/back-link'
@@ -46,6 +47,7 @@ export function SessionEditor({ sessionId, back }: { sessionId: string; back: Ba
     const { data: exercises } = useExercises()
     const complete = useCompleteWorkoutSession()
     const del = useDeleteWorkoutSession()
+    const reorder = useReorderExerciseEntries()
     const [confirmingDelete, setConfirmingDelete] = useState(false)
     const [actionError, setActionError] = useState<string | null>(null)
     const [statusFilter, setStatusFilter] = useState<string[]>([])
@@ -302,22 +304,29 @@ export function SessionEditor({ sessionId, back }: { sessionId: string; back: Ba
             {reordering ? (
                 <div className="mt-6">
                     <ExerciseReorder
-                        sessionId={session.id}
-                        entries={session.entries}
-                        nameOf={(entry) => nameById.get(entry.exerciseId) ?? t('exercise')}
+                        analyticsId="session-reorder"
+                        items={session.entries.map((entry) => ({
+                            id: entry.id,
+                            name: nameById.get(entry.exerciseId) ?? t('exercise'),
+                        }))}
+                        saveLabel={t('save')}
+                        pending={reorder.isPending}
+                        error={reorder.error ? errorMessage(reorder.error) : null}
+                        onSave={(entryIds) =>
+                            reorder.mutate({ sessionId, entryIds }, { onSuccess: () => setReordering(false) })
+                        }
                         onClose={() => setReordering(false)}
                     />
                 </div>
             ) : canReorder ? (
-                <div className="mt-6 flex justify-end">
-                    <TrackedButton
+                <div className="mt-6">
+                    <ReorderButton
                         analyticsId="session-reorder-open"
-                        type="button"
-                        onClick={() => setReordering(true)}
-                        className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm text-text-dim ring-1 ring-hairline transition-colors duration-300 hover:bg-white/[0.04] hover:text-text"
-                    >
-                        <ArrowsUpDown className="size-4" /> {t('reorder')}
-                    </TrackedButton>
+                        onClick={() => {
+                            reorder.reset()
+                            setReordering(true)
+                        }}
+                    />
                 </div>
             ) : null}
 

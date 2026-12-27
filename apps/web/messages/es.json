@@ -546,6 +546,7 @@
         "statusCompleted": "Completados",
         "noMatchingExercises": "Ningún ejercicio coincide con el filtro.",
         "reorder": "Ordenar",
+        "reorderApply": "Aplicar orden",
         "reorderTitle": "Ordenar ejercicios",
         "reorderHint": "Arrastra cada ejercicio por el asa o usa las flechas.",
         "reorderUp": "Subir {name}",

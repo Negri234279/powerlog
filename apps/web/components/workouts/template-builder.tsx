@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { useEffect, useMemo, useState } from 'react'
 
 import { track } from '@/lib/analytics/events'
+import { cn } from '@/lib/cn'
 import { useErrorMessage } from '@/lib/graphql/use-error-message'
 import { useMe } from '@/lib/graphql/hooks/use-auth'
 import { useExercises } from '@/lib/graphql/hooks/use-workouts'
@@ -29,6 +30,7 @@ import { TrackedButton } from '@/components/ui/tracked'
 import { type DraftExercise, type DraftSet, draftFromTemplate, emptySet, newKey, textOrNull } from './template-draft'
 import { ExerciseCard } from './template-exercise-card'
 import { ExercisePicker } from './exercise-picker'
+import { ExerciseReorder, ReorderButton } from './exercise-reorder'
 
 /**
  * Create/edit a workout template as a whole tree: name + notes + exercises, each
@@ -67,6 +69,7 @@ export function TemplateBuilder({
         raw: null,
     })
     const [picking, setPicking] = useState(false)
+    const [reordering, setReordering] = useState(false)
     // Per-field client validation messages, keyed by 'name' and `${setKey}.<field>`.
     // A field validates on blur; Save re-checks every field at once so the whole
     // form's problems surface together, not one back-end error at a time.
@@ -156,6 +159,12 @@ export function TemplateBuilder({
 
     function patchExercise(key: string, patch: Partial<DraftExercise>) {
         setDraft((d) => d.map((e) => (e.key === key ? { ...e, ...patch } : e)))
+    }
+
+    /** Only the form changes; the order is stored with the rest on save. */
+    function applyOrder(keys: string[]) {
+        setDraft((d) => keys.flatMap((key) => d.find((e) => e.key === key) ?? []))
+        setReordering(false)
     }
 
     function addSet(exerciseKey: string) {
@@ -310,39 +319,57 @@ export function TemplateBuilder({
                     </div>
                 </div>
 
-                {draft.map((exercise) => (
-                    <ExerciseCard
-                        key={exercise.key}
-                        exercise={exercise}
-                        name={nameById.get(exercise.exerciseId) ?? tw('exercise')}
-                        units={units}
-                        errors={errors}
-                        onRemove={() => removeExercise(exercise.key)}
-                        onNotes={(value) => patchExercise(exercise.key, { notes: value })}
-                        onAddSet={() => addSet(exercise.key)}
-                        onPatchSet={(setKey, patch) => patchSet(exercise.key, setKey, patch)}
-                        onRemoveSet={(setKey) => removeSet(exercise.key, setKey)}
-                        onDuplicateSet={(setKey) => duplicateSet(exercise.key, setKey)}
-                        onValidateSet={validateField}
+                {reordering ? (
+                    <ExerciseReorder
+                        analyticsId="template-reorder"
+                        items={draft.map((exercise) => ({
+                            id: exercise.key,
+                            name: nameById.get(exercise.exerciseId) ?? tw('exercise'),
+                        }))}
+                        saveLabel={tw('reorderApply')}
+                        onSave={applyOrder}
+                        onClose={() => setReordering(false)}
                     />
-                ))}
+                ) : draft.length > 1 ? (
+                    <ReorderButton analyticsId="template-reorder-open" onClick={() => setReordering(true)} />
+                ) : null}
 
-                {picking ? (
-                    <ExercisePicker
-                        exercises={exercises ?? []}
-                        onPick={addExercise}
-                        onClose={() => setPicking(false)}
-                    />
-                ) : (
-                    <TrackedButton
-                        analyticsId="template-add-exercise"
-                        type="button"
-                        onClick={() => setPicking(true)}
-                        className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] px-5 py-2.5 text-sm font-medium text-text ring-1 ring-hairline transition-colors duration-300 hover:bg-white/[0.1]"
-                    >
-                        <Plus className="size-4" /> {tw('addExercise')}
-                    </TrackedButton>
-                )}
+                {/* Hidden, not unmounted, so a half-done pick survives the reorder. */}
+                <div className={cn('space-y-4', reordering && 'hidden')}>
+                    {draft.map((exercise) => (
+                        <ExerciseCard
+                            key={exercise.key}
+                            exercise={exercise}
+                            name={nameById.get(exercise.exerciseId) ?? tw('exercise')}
+                            units={units}
+                            errors={errors}
+                            onRemove={() => removeExercise(exercise.key)}
+                            onNotes={(value) => patchExercise(exercise.key, { notes: value })}
+                            onAddSet={() => addSet(exercise.key)}
+                            onPatchSet={(setKey, patch) => patchSet(exercise.key, setKey, patch)}
+                            onRemoveSet={(setKey) => removeSet(exercise.key, setKey)}
+                            onDuplicateSet={(setKey) => duplicateSet(exercise.key, setKey)}
+                            onValidateSet={validateField}
+                        />
+                    ))}
+
+                    {picking ? (
+                        <ExercisePicker
+                            exercises={exercises ?? []}
+                            onPick={addExercise}
+                            onClose={() => setPicking(false)}
+                        />
+                    ) : (
+                        <TrackedButton
+                            analyticsId="template-add-exercise"
+                            type="button"
+                            onClick={() => setPicking(true)}
+                            className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] px-5 py-2.5 text-sm font-medium text-text ring-1 ring-hairline transition-colors duration-300 hover:bg-white/[0.1]"
+                        >
+                            <Plus className="size-4" /> {tw('addExercise')}
+                        </TrackedButton>
+                    )}
+                </div>
             </div>
 
             {isPlanRefusal(submitError.raw) ? (
@@ -353,7 +380,9 @@ export function TemplateBuilder({
                 <FormError error={submitError.message} className="mt-5" />
             )}
 
-            <div className="mt-6 flex items-center gap-2">
+            {/* Out of the way while reordering: saving then would drop the order that
+                has not been applied yet. */}
+            <div className={cn('mt-6 flex items-center gap-2', reordering && 'hidden')}>
                 <TrackedButton
                     analyticsId="template-save"
                     type="button"
