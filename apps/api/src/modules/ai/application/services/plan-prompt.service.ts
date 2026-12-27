@@ -32,6 +32,8 @@ ${techniqueRules('"weightKg" (null = same as the main set). In a dropset every s
 Rules:
 - Answer with a single JSON object and nothing else. No prose, no markdown, no code fences.
 - Weights are kilograms. Round to the nearest 2.5 kg, or 1.25 kg for small lifts.
+- For a bodyweight exercise "weightKg" is the ADDED load: 0 means bodyweight alone. Only add load the history
+  supports or the athlete asks for.
 - Give either "rpe" (6-10) or "rir" (0-5) for a set, never both. Use null for the one you don't use.
 - Use the exact "entryId" values you were given. Program each exactly once. Never invent one.
 - 1 to 8 sets per exercise.

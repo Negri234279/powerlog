@@ -8,7 +8,8 @@ import { assertDropsDescend, sessionTechniqueSchema } from './technique-answer'
 const MAX_SETS_PER_EXERCISE = 8
 
 const setSchema = z.object({
-    weightKg: z.number().positive().max(1000).nullish(),
+    // 0 is bodyweight; null leaves the load open.
+    weightKg: z.number().min(0).max(1000).nullish(),
     reps: z.number().int().min(1).max(100).nullish(),
     rpe: z.number().min(1).max(10).nullish(),
     rir: z.number().int().min(0).max(10).nullish(),

@@ -83,6 +83,18 @@ describe('parsePlanResponse', () => {
         expect(parsePlanResponse(chatty, EXPECTED).sets).toHaveLength(2)
     })
 
+    it('accepts 0 kg as bodyweight, also as the last drop of a weighted set', () => {
+        const technique = { kind: 'dropset', segments: [{ weightKg: 0, reps: 6, restSeconds: null }] }
+
+        const plan = parsePlanResponse(
+            answer(bothExercises([set({ weightKg: 0 }), set({ weightKg: 10, technique })])),
+            EXPECTED,
+        )
+
+        expect(plan.sets[0]?.plannedWeightKg).toBe(0)
+        expect(plan.sets[1]?.technique?.segments[0]?.plannedWeightKg).toBe(0)
+    })
+
     it('treats omitted optional fields as null', () => {
         const sparse = bothExercises([{ weightKg: 100 }])
 

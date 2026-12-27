@@ -21,7 +21,7 @@ export const sessionTechniqueSchema = z
     .object({
         kind,
         segments: z
-            .array(z.object({ ...segment, weightKg: z.number().positive().max(1000).nullish() }))
+            .array(z.object({ ...segment, weightKg: z.number().min(0).max(1000).nullish() }))
             .min(1)
             .max(MAX_SEGMENTS),
     })
