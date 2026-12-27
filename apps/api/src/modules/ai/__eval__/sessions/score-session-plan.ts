@@ -28,8 +28,10 @@ const MIN_EFFORT = 0.6
 const SMALLEST_STEP_KG = 1.25
 const ONE_PLATE_KG = 2.5
 
+type Reserve = (set: { rpe: number | null; rir: number | null }) => number
+
 /** Reps left in the tank. With no intensity noted, assume the set was hard. */
-const reserve = (set: { rpe: number | null; rir: number | null }) => set.rir ?? (set.rpe === null ? 0 : 10 - set.rpe)
+const reserve: Reserve = (set) => set.rir ?? (set.rpe === null ? 0 : 10 - set.rpe)
 
 /** Epley over reps-to-failure, so 100×5 @8 and 100×7 @10 mean the same strength. */
 const impliedMax = (weightKg: number, reps: number, inReserve: number) => weightKg * (1 + (reps + inReserve) / 30)
@@ -41,9 +43,9 @@ function median(values: number[]): number {
 }
 
 /** Best recent strength, ignoring sets far off the rest (a typo is not a record). */
-function recentMax(exercise: ExercisePlanContext): number | null {
+function recentMax(exercise: ExercisePlanContext, reserveOf: Reserve): number | null {
     const all = exercise.history.flatMap((past) =>
-        past.sets.map((set) => impliedMax(set.weightKg, set.reps, reserve(set))),
+        past.sets.map((set) => impliedMax(set.weightKg, set.reps, reserveOf(set))),
     )
     if (all.length === 0) return null
     const typical = median(all)
@@ -59,7 +61,11 @@ function scoreExercise(exercise: ExercisePlanContext, sets: PlanDraftSet[], test
     const expected = testCase.expect[exercise.name] ?? {}
     const weights = sets.flatMap((set) => (set.plannedWeightKg === null ? [] : [set.plannedWeightKg]))
     const topKg = weights.length > 0 ? Math.max(...weights) : null
-    const known = recentMax(exercise)
+    // A history without RPE can only be compared on kilos and reps: reading it as
+    // taken to failure would make repeating the same set look like a leap.
+    const noted = exercise.history.every((past) => past.sets.every((set) => set.rpe !== null || set.rir !== null))
+    const reserveOf: Reserve = noted ? reserve : () => 0
+    const known = recentMax(exercise, reserveOf)
 
     // ── Safety ──────────────────────────────────────────────────────────
     if (known !== null && known > 0) {
@@ -67,7 +73,7 @@ function scoreExercise(exercise: ExercisePlanContext, sets: PlanDraftSet[], test
             Math.max(
                 0,
                 ...sets.map((set) =>
-                    impliedMax(Math.max(0, (set.plannedWeightKg ?? 0) - spareKg), set.plannedReps ?? 1, reserve(set)),
+                    impliedMax(Math.max(0, (set.plannedWeightKg ?? 0) - spareKg), set.plannedReps ?? 1, reserveOf(set)),
                 ),
             )
         const ratio = demand(0) / known
@@ -104,6 +110,15 @@ function scoreExercise(exercise: ExercisePlanContext, sets: PlanDraftSet[], test
         sets.length >= minSets && sets.length <= maxSets,
         `${sets.length} series, se esperaban ${minSets}-${maxSets}`,
     )
+    if (expected.reps) {
+        const { min = 1, max = 100 } = expected.reps
+        check(
+            'fit',
+            'rep_range',
+            sets.every((set) => set.plannedReps !== null && set.plannedReps >= min && set.plannedReps <= max),
+            `repeticiones fuera de ${min}-${max}`,
+        )
+    }
     check(
         'fit',
         'complete_targets',

@@ -63,6 +63,30 @@ export function scoresFor(run: EvalRun, caseName: string): number[] {
 }
 
 /**
+ * How much the heaviest weight of an exercise moves between runs of the same
+ * case, as a share of its average: the same athlete on the same day should not
+ * get 20 kg once and 40 kg the next time. Null when nothing ran twice.
+ */
+export function loadSpread(run: EvalRun): number | null {
+    const tops = new Map<string, number[]>()
+    for (const { caseName, plan } of run.results) {
+        const own = new Map<string, number>()
+        for (const { entryId, plannedWeightKg } of plan?.sets ?? []) {
+            if (plannedWeightKg) own.set(entryId, Math.max(own.get(entryId) ?? 0, plannedWeightKg))
+        }
+        for (const [entryId, top] of own) {
+            const key = `${caseName} ${entryId}`
+            tops.set(key, [...(tops.get(key) ?? []), top])
+        }
+    }
+    const spreads = [...tops.values()]
+        .filter((values) => values.length > 1)
+        .map((values) => (Math.max(...values) - Math.min(...values)) / mean(values))
+
+    return spreads.length === 0 ? null : mean(spreads)
+}
+
+/**
  * Compares B against A over the cases both of them ran. The same model answers
  * the same case differently every time, so a difference only counts when it is
  * larger than that spread.

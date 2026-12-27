@@ -5,8 +5,10 @@ import type { LlmMessage } from '../../../../ai/llm-provider.port'
 import type { SessionPlanContext } from '../../../../shared/contracts/session-plan-context'
 import type { AiProviderConfigAggregate } from '../../domain/entities/ai-provider-config.entity'
 import { InvalidAiPlanResponseError } from '../../domain/errors/ai-plan.errors'
+import { isLoadLeap } from '../../domain/recent-strength'
 import { AiConversation } from './ai-conversation.service'
 import { AiProviderResolver } from './ai-provider-resolver.service'
+import { ModelAnswerRejection } from './model-answer'
 import { buildPlanUserPrompt, PLAN_SYSTEM_PROMPT } from './plan-prompt.service'
 import { type ParsedPlan, parsePlanResponse } from './plan-response.parser'
 
@@ -43,11 +45,38 @@ export class SetPrescriber {
             ...(options.thread ?? []),
         ]
 
+        // The model is asked once to think again about a leap in load. If it insists,
+        // the plan goes through: the athlete may have asked for it, and reviews it anyway.
+        let challenged = false
+        const parse = (text: string): ParsedPlan => {
+            const plan = parsePlanResponse(text, expectedEntryIds)
+            if (!challenged) {
+                challenged = true
+                assertNoLoadLeap(plan, context)
+            }
+
+            return plan
+        }
+
         return this.conversation.ask(
             config,
             { system: PLAN_SYSTEM_PROMPT, messages, model: options.model },
-            (text) => parsePlanResponse(text, expectedEntryIds),
+            parse,
             () => new InvalidAiPlanResponseError(),
         )
+    }
+}
+
+/** Rejects a set far beyond anything in the exercise's recent history. */
+function assertNoLoadLeap(plan: ParsedPlan, context: SessionPlanContext): void {
+    for (const { entryId, order, plannedWeightKg, plannedReps, rpe, rir } of plan.sets) {
+        if (plannedWeightKg === null || plannedReps === null) continue
+        const history = context.exercises.find((exercise) => exercise.entryId === entryId)?.history ?? []
+        if (isLoadLeap(history, { weightKg: plannedWeightKg, reps: plannedReps, rpe, rir })) {
+            throw new ModelAnswerRejection(
+                `set ${order} of "${entryId}" (${plannedWeightKg} kg x ${plannedReps}) asks for far more than the ` +
+                    'athlete has recently lifted; lower it unless they explicitly asked for it',
+            )
+        }
     }
 }

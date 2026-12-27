@@ -126,6 +126,56 @@ describe('SetPrescriber', () => {
             expect(retryMessages.at(-1)?.content).toContain('rejected')
         })
 
+        const planOf = (weightKg: number) =>
+            JSON.stringify({
+                rationale: 'Go.',
+                exercises: [{ entryId: 'entry-1', sets: [{ weightKg, reps: 5, rpe: 8 }] }],
+            })
+
+        it('questions a leap in load once, naming the set', async () => {
+            openai.willAnswer(planOf(150), planOf(102.5))
+
+            const plan = await buildPrescriber().prescribe(configuredDefault(), SessionPlanContextMother.create())
+
+            expect(plan.sets[0]?.plannedWeightKg).toBe(102.5)
+            expect(openai.completeCalls[1]!.messages.at(-1)?.content).toContain('150 kg x 5')
+        })
+
+        it('lets the leap through if the model insists: the athlete may have asked for it', async () => {
+            openai.willAnswer(planOf(150), planOf(150))
+
+            const plan = await buildPrescriber().prescribe(configuredDefault(), SessionPlanContextMother.create())
+
+            expect(plan.sets[0]?.plannedWeightKg).toBe(150)
+            expect(openai.completeCalls).toHaveLength(2)
+        })
+
+        it('tells the model the block, the volume and how past sets went', async () => {
+            openai.willAnswer(validPlan)
+            const context = SessionPlanContextMother.create({
+                muscleVolume: [{ muscle: 'quads', last7Days: 20, usualPerWeek: 11 }],
+                block: {
+                    name: 'Block',
+                    goal: 'strength',
+                    notes: null,
+                    week: 4,
+                    totalWeeks: 4,
+                    weekLabel: 'Deload',
+                    weekNotes: null,
+                },
+            })
+            context.exercises[0]!.history[0]!.sets[0]!.outcome = 'failed'
+
+            await buildPrescriber().prescribe(configuredDefault(), context)
+
+            const prompt = openai.completeCalls[0]!.messages[0]!.content
+            const payload = JSON.parse(prompt.slice(prompt.indexOf('{')))
+            expect(payload.trainingBlock).toMatchObject({ week: 4, weekLabel: 'Deload' })
+            expect(payload.muscleVolume[0]).toMatchObject({ last7Days: 20 })
+            expect(payload.exercises[0]).toMatchObject({ daysSinceLastTime: 7, strengthTrend: null })
+            expect(payload.exercises[0].recentSessions[0].sets[0].outcome).toBe('failed')
+        })
+
         it('gives up after the retry rather than burning the user’s quota', async () => {
             openai.willAnswer('nonsense', 'still nonsense')
 

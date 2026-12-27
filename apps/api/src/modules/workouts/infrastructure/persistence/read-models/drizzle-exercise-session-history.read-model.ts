@@ -43,6 +43,7 @@ export class DrizzleExerciseSessionHistoryReadModel extends ExerciseSessionHisto
             'rpe', ${workoutSets.rpe},
             'rir', ${workoutSets.rir},
             'e1rmKg', ${workoutSets.e1rmKg},
+            'outcome', ${workoutSets.outcome},
             'notes', ${workoutSets.notes},
             'technique', ${workoutSets.technique}
         ) order by ${workoutExerciseEntries.order}, ${workoutSets.order})`
@@ -89,6 +90,7 @@ export class DrizzleExerciseSessionHistoryReadModel extends ExerciseSessionHisto
                 rpe: set.rpe === null ? null : Number(set.rpe),
                 rir: set.rir === null ? null : Number(set.rir),
                 e1rmKg: set.e1rmKg === null ? null : Number(set.e1rmKg),
+                outcome: set.outcome ?? null,
                 notes: set.notes ?? null,
                 technique: set.technique ?? null,
             })),

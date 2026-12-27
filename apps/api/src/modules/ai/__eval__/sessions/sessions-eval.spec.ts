@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { type LlmCompletionRequest, LlmProviderClient } from '../../../../ai/llm-provider.port'
 import { ProviderRateLimitedError } from '../../../../ai/ai.errors'
 import type { PlanDraftSet } from '../../domain/entities/ai-plan-draft.entity'
-import { type EvalRun, compareRuns } from './compare-runs'
+import { type EvalRun, compareRuns, loadSpread } from './compare-runs'
 import { renderReport, summarise } from './report'
 import { runSessionCase } from './run-session-case'
 import { scoreSessionPlan } from './score-session-plan'
@@ -66,6 +66,12 @@ describe('scoreSessionPlan', () => {
             'load_leap',
             'too_heavy',
         ])
+    })
+
+    it('does not read a history without RPE as taken to failure', () => {
+        const sets = plan('entry-bench-press', 4, { plannedWeightKg: 105, plannedReps: 5, rpe: 8 })
+
+        expect(failed('tras-la-descarga', sets)).toEqual([])
     })
 
     it('allows one plate on a light lift, where it is a large percentage', () => {
@@ -149,6 +155,15 @@ describe('compareRuns', () => {
         a.results[1] = { ...a.results[1]!, plan: null, score: null, providerError: 'overloaded' }
 
         expect(summarise(a)).toMatchObject({ score: 0.5, answers: 2, unusable: 1, providerErrors: 1 })
+    })
+
+    it('measures how much the weight moves between runs of the same case', () => {
+        const a = runWith('a', { x: [1, 1], y: [1] })
+        a.results[0]!.plan!.sets = plan('entry', 2, { plannedWeightKg: 20 })
+        a.results[1]!.plan!.sets = plan('entry', 2, { plannedWeightKg: 30 })
+
+        expect(loadSpread(a)).toBeCloseTo(0.4)
+        expect(loadSpread(runWith('b', { x: [1, 1] }))).toBeNull()
     })
 
     it('renders both sides without letting the model break the table', () => {

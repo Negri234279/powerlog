@@ -1,5 +1,5 @@
 import type { PlanDraftSet } from '../../domain/entities/ai-plan-draft.entity'
-import { type Comparison, type EvalRun, type Verdict, compareRuns, mean, scoresFor } from './compare-runs'
+import { type Comparison, type EvalRun, type Verdict, compareRuns, loadSpread, mean, scoresFor } from './compare-runs'
 import type { SessionCase } from './session-cases'
 
 const VERDICT: Record<Verdict, string> = { better: '🟢 mejor', worse: '🔴 peor', tie: '⚪ empate' }
@@ -20,6 +20,7 @@ export function summarise(run: EvalRun) {
         providerErrors: run.results.length - valid.length,
         // Partial sums would understate the bill, so an unpriced model has no total.
         costUsd: costs.length === valid.length ? costs.reduce((sum, cost) => sum + cost, 0) : null,
+        loadSpread: loadSpread(run),
         seconds: mean(valid.map((result) => result.seconds)),
     }
 }
@@ -91,6 +92,7 @@ export function renderReport(a: EvalRun, b: EvalRun, cases: readonly SessionCase
     const sb = summarise(b)
     const rulesA = failuresByRule(a)
     const rulesB = failuresByRule(b)
+    const percent = (value: number | null) => (value === null ? '—' : `${(value * 100).toFixed(1)} %`)
     const cost = (value: number | null) => (value === null ? '—' : `${value.toFixed(4)} $`)
 
     const lines = [
@@ -108,6 +110,7 @@ export function renderReport(a: EvalRun, b: EvalRun, cases: readonly SessionCase
         `| Rechazadas al menos una vez | ${sa.retried} | ${sb.retried} |`,
         `| Sin plan válido | ${sa.unusable} | ${sb.unusable} |`,
         `| Errores del proveedor (no puntúan) | ${sa.providerErrors} | ${sb.providerErrors} |`,
+        `| Variación del peso entre pasadas | ${percent(sa.loadSpread)} | ${percent(sb.loadSpread)} |`,
         `| Coste total | ${cost(sa.costUsd)} | ${cost(sb.costUsd)} |`,
         `| Segundos por plan | ${sa.seconds.toFixed(1)} | ${sb.seconds.toFixed(1)} |`,
         '',

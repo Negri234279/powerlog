@@ -1,6 +1,7 @@
 import type { PrescribedTechnique } from '../../../../shared/contracts/prescribed-technique'
-import type { SessionPlanContext } from '../../../../shared/contracts/session-plan-context'
+import type { ExercisePlanContext, SessionPlanContext } from '../../../../shared/contracts/session-plan-context'
 import type { PlanDraftSet } from '../../domain/entities/ai-plan-draft.entity'
+import { daysSinceLast, strengthTrend } from '../../domain/recent-strength'
 import { techniqueRules } from './technique-answer'
 
 /**
@@ -25,6 +26,20 @@ Program EVERY exercise you are given, and only those. For each one, prescribe to
 - Anchor the load on the most recent comparable sets and the estimated 1RM (e1rmKg). Progress in small
   steps (~2.5% or one rep) when the last session was completed at or under the target intensity; repeat
   the load when it was at the limit; back off when the history is thin or the notes suggest fatigue.
+
+The app has already worked some things out. When present, they matter as much as the notes:
+- "trainingBlock": the week this session belongs to. Read its label and notes for the week's purpose. In a deload
+  or easy week use about half the usual sets, 10-20% less load and RPE 7 at most, even if the athlete is
+  progressing. In a peak week go heavier for few reps. Match the reps to the block's goal: about 6-15 for
+  hypertrophy, 1-6 for strength.
+- "muscleVolume": sets done on each muscle in the last 7 days against the athlete's usual week. Well above
+  usual (about 1.5x) means doing about half the sets of last time on each of its exercises, without raising the load.
+- "daysSinceLastTime": after more than 3 weeks away from a lift, start about 10% below the last load; after more
+  than 6 weeks, 20% or more. Keep RPE 8 at most.
+- "strengthTrend": the change in estimated strength over the sessions given. Clearly falling (3% or more) means
+  take 5-10% off the load, stay at RPE 8 or below, and rebuild; don't repeat what is failing.
+- "outcome": "failed", or fewer reps than "plannedReps", means the target was not met: lower the load
+  instead of repeating it. Never raise it.
 
 ${techniqueRules('"weightKg" (null = same as the main set). In a dropset every segment must be lighter than the one before.')}
 - If a set in "currentSets" already has a technique, repeat it to keep it, with today's targets. Null removes it.
@@ -71,6 +86,15 @@ function techniquePayload(technique: PrescribedTechnique | null) {
     )
 }
 
+/** What the app can work out from an exercise's history better than the model can. */
+function derivedFrom(exercise: ExercisePlanContext, today: Date) {
+    return {
+        daysSinceLastTime: daysSinceLast(exercise.history, today),
+        // Added load alone says little about strength on a bodyweight lift.
+        strengthTrend: exercise.equipment === 'bodyweight' ? null : strengthTrend(exercise.history),
+    }
+}
+
 /**
  * Serialises the context as JSON rather than prose. It is what the model reads
  * best, it keeps entry ids verbatim, and it makes the prompt cheap to eyeball
@@ -82,9 +106,14 @@ export function buildPlanUserPrompt(context: SessionPlanContext, extraInfo?: str
             performedAt: context.performedAt.toISOString().slice(0, 10),
             notes: context.sessionNotes,
         },
+        trainingBlock: context.block,
+        muscleVolume: context.muscleVolume,
         exercises: context.exercises.map((exercise) => ({
             entryId: exercise.entryId,
             name: exercise.name,
+            primaryMuscle: exercise.primaryMuscle,
+            equipment: exercise.equipment,
+            ...derivedFrom(exercise, context.performedAt),
             notes: exercise.entryNotes,
             // The scheme the athlete (or their template) already put down, if any.
             // An empty list means the set count is entirely the model's call.
@@ -106,6 +135,9 @@ export function buildPlanUserPrompt(context: SessionPlanContext, extraInfo?: str
                     rpe: set.rpe,
                     rir: set.rir,
                     e1rmKg: set.e1rmKg,
+                    plannedWeightKg: set.plannedWeightKg,
+                    plannedReps: set.plannedReps,
+                    outcome: set.outcome,
                     notes: set.notes,
                     technique: set.technique,
                 })),

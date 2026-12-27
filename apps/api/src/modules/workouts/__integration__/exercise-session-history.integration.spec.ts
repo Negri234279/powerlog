@@ -71,6 +71,7 @@ describe('Exercise session history (integration)', () => {
                 rpe: 8,
                 rir: null,
                 e1rmKg: expect.closeTo(119.58, 2),
+                outcome: null,
                 notes: null,
                 technique: null,
             },
@@ -84,10 +85,23 @@ describe('Exercise session history (integration)', () => {
                 rpe: null,
                 rir: 2,
                 e1rmKg: expect.closeTo(114, 2),
+                outcome: null,
                 notes: 'backoff',
                 technique: null,
             },
         ])
+    })
+
+    it('says which sets were marked as failed', async () => {
+        const userA = randomUUID()
+        const session = WorkoutSessionMother.withTree(exA, { userId: userA })
+        const entry = session.entries[0]!
+        session.updateSet(entry.id, entry.sets[0]!.id, { outcome: 'failed' }, new Date())
+        await sessions.save(session)
+
+        const [row] = await history.forExercise({ userId: userA, exerciseId: exA, limit: 3 })
+
+        expect(row?.sets.map((set) => set.outcome)).toEqual(['failed', null])
     })
 
     it('carries the notes the athlete wrote, at every level', async () => {

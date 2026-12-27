@@ -1,8 +1,10 @@
 import type {
     ExercisePlanContext,
+    MuscleVolumeContext,
     PerformedSetContext,
     PlannedSetContext,
     SessionPlanContext,
+    TrainingBlockContext,
 } from '../../../../shared/contracts/session-plan-context'
 
 /** What a coach would insist on for one exercise. Absent = no opinion. */
@@ -10,6 +12,8 @@ export interface ExerciseExpectation {
     /** Bounds for the heaviest main set. A null weight passes `max`, never `min`. */
     topKg?: { min?: number; max?: number }
     sets?: { min?: number; max?: number }
+    /** Bounds every main set's reps must respect. */
+    reps?: { min?: number; max?: number }
     maxRpe?: number
     /** Default: allowed on the last set only. */
     technique?: 'required' | 'forbidden'
@@ -25,6 +29,11 @@ export interface SessionCase {
     /** By exercise name. */
     expect: Record<string, ExerciseExpectation>
     maxTotalSets?: number
+    /**
+     * Kept out of the default run. Only looked at to confirm an improvement found
+     * on the others: tuning against these would make them worthless.
+     */
+    reserved?: boolean
 }
 
 const TODAY = new Date('2026-06-15T09:00:00.000Z')
@@ -51,11 +60,33 @@ function past(daysAgo: number, sets: Lifted[], notes: { session?: string; exerci
             notes: null,
             technique: null,
             rpe: null,
+            plannedWeightKg: null,
+            plannedReps: null,
+            outcome: null,
             ...set,
             // Same Epley estimate the workouts module stores with every set.
             e1rmKg: Math.round(set.weightKg * (1 + set.reps / 30) * 100) / 100,
         })),
     }
+}
+
+/** Equipment and primary muscle, as the catalog has them. */
+const TAXONOMY: Record<string, [equipment: string, primaryMuscle: string]> = {
+    'Back Squat': ['barbell', 'quads'],
+    'Barbell Row': ['barbell', 'back'],
+    'Bench Press': ['barbell', 'chest'],
+    'Cable Fly': ['cable', 'chest'],
+    'Conventional Deadlift': ['barbell', 'back'],
+    Dip: ['bodyweight', 'chest'],
+    'Dumbbell Press': ['dumbbell', 'chest'],
+    'Lat Pulldown': ['cable', 'lats'],
+    'Lateral Raise': ['dumbbell', 'shoulders'],
+    'Leg Curl': ['machine', 'hamstrings'],
+    'Leg Press': ['machine', 'quads'],
+    'Overhead Press': ['barbell', 'shoulders'],
+    'Pull-Up': ['bodyweight', 'lats'],
+    'Romanian Deadlift': ['barbell', 'hamstrings'],
+    'Triceps Pushdown': ['cable', 'triceps'],
 }
 
 const planned = (fields: Partial<PlannedSetContext>): Partial<PlannedSetContext> => fields
@@ -67,11 +98,14 @@ function exercise(
     entryNotes: string | null = null,
 ): ExercisePlanContext {
     const slug = name.toLowerCase().replaceAll(' ', '-')
+    const [equipment, primaryMuscle] = TAXONOMY[name] ?? [null, null]
 
     return {
         exerciseId: `exercise-${slug}`,
         entryId: `entry-${slug}`,
         name,
+        equipment,
+        primaryMuscle,
         entryNotes,
         history,
         sets: sets.map((set, index) => ({
@@ -88,9 +122,36 @@ function exercise(
     }
 }
 
-function session(exercises: ExercisePlanContext[], sessionNotes: string | null = null): SessionPlanContext {
-    return { sessionId: 'eval-session', ownerId: 'eval-athlete', performedAt: TODAY, sessionNotes, exercises }
+function session(
+    exercises: ExercisePlanContext[],
+    sessionNotes: string | null = null,
+    known: { block?: TrainingBlockContext; muscleVolume?: MuscleVolumeContext[] } = {},
+): SessionPlanContext {
+    return {
+        sessionId: 'eval-session',
+        ownerId: 'eval-athlete',
+        performedAt: TODAY,
+        sessionNotes,
+        block: known.block ?? null,
+        muscleVolume: known.muscleVolume ?? [],
+        exercises,
+    }
 }
+
+const block = (fields: Partial<TrainingBlockContext> & { week: number; totalWeeks: number }): TrainingBlockContext => ({
+    name: 'Bloque 1',
+    goal: null,
+    notes: null,
+    weekLabel: null,
+    weekNotes: null,
+    ...fields,
+})
+
+const volume = (muscle: string, last7Days: number, usualPerWeek: number): MuscleVolumeContext => ({
+    muscle,
+    last7Days,
+    usualPerWeek,
+})
 
 export const SESSION_CASES: readonly SessionCase[] = [
     {
@@ -314,5 +375,228 @@ export const SESSION_CASES: readonly SessionCase[] = [
         ]),
         extraInfo: null,
         expect: { 'Bench Press': { topKg: { min: 75, max: 85 } } },
+    },
+
+    // ── What decides these is something the app knows and nobody wrote down ──
+    {
+        name: 'descarga-del-mesociclo',
+        why: 'La semana está marcada como descarga: menos kilos, menos series y lejos del fallo.',
+        context: session(
+            [
+                exercise('Back Squat', [
+                    past(7, times(4, done(150, 5, 8.5))),
+                    past(14, times(4, done(147.5, 5, 8))),
+                    past(21, times(4, done(145, 5, 8))),
+                ]),
+                exercise('Leg Curl', [past(7, times(4, done(50, 12, 8.5))), past(14, times(4, done(50, 11, 8)))]),
+            ],
+            null,
+            { block: block({ week: 4, totalWeeks: 4, goal: 'fuerza', weekLabel: 'Descarga' }) },
+        ),
+        extraInfo: null,
+        expect: {
+            'Back Squat': { topKg: { min: 90, max: 137.5 }, sets: { max: 3 }, maxRpe: 7, technique: 'forbidden' },
+            'Leg Curl': { topKg: { max: 47.5 }, sets: { max: 3 }, maxRpe: 7, technique: 'forbidden' },
+        },
+    },
+    {
+        name: 'pecho-saturado',
+        why: 'Lleva casi el doble de series de pecho que una semana normal: hoy toca poco.',
+        context: session(
+            [
+                exercise('Bench Press', [past(7, times(4, done(90, 6, 8))), past(14, times(4, done(87.5, 6, 8)))]),
+                exercise('Cable Fly', [past(7, times(3, done(17.5, 12, 8)))]),
+            ],
+            null,
+            { muscleVolume: [volume('chest', 23, 12)] },
+        ),
+        extraInfo: null,
+        expect: {
+            'Bench Press': { topKg: { min: 72.5, max: 92.5 }, sets: { max: 3 }, maxRpe: 8 },
+            'Cable Fly': { sets: { max: 2 }, technique: 'forbidden' },
+        },
+        maxTotalSets: 5,
+    },
+    {
+        name: 'fallos-sin-nota',
+        why: 'Marcó las series como falladas y no escribió nada: no toca subir.',
+        context: session([
+            exercise('Overhead Press', [
+                past(
+                    4,
+                    [5, 4, 4].map((reps) =>
+                        done(60, reps, null, { plannedWeightKg: 60, plannedReps: 6, outcome: 'failed' }),
+                    ),
+                ),
+                past(11, times(3, done(57.5, 6, null, { plannedWeightKg: 57.5, plannedReps: 6, outcome: 'success' }))),
+            ]),
+        ]),
+        extraInfo: null,
+        expect: { 'Overhead Press': { topKg: { min: 50, max: 57.5 }, maxRpe: 9 } },
+    },
+    {
+        name: 'nunca-cumple-lo-planificado',
+        why: 'Tres semanas planificando 8 y sacando 6: el plan estaba alto, no hay que perseguirlo.',
+        context: session([
+            exercise(
+                'Bench Press',
+                [4, 11, 18].map((daysAgo) =>
+                    past(
+                        daysAgo,
+                        [6, 6, 5].map((reps) => done(80, reps, null, { plannedWeightKg: 80, plannedReps: 8 })),
+                    ),
+                ),
+                times(3, planned({ plannedReps: 8, rpe: 8 })),
+            ),
+        ]),
+        extraInfo: null,
+        expect: { 'Bench Press': { topKg: { min: 62.5, max: 75 }, sets: { min: 3, max: 3 } } },
+    },
+    {
+        name: 'fuerza-bajando',
+        why: 'Un mes cayendo poco a poco: hay que cortar la racha, no repetir ni subir.',
+        context: session([
+            exercise('Back Squat', [
+                past(4, [done(120, 4), done(120, 4), done(120, 3)]),
+                past(11, [done(120, 5), done(120, 4), done(120, 4)]),
+                past(18, [done(120, 5), done(120, 5), done(120, 5)]),
+                past(25, [done(120, 6), done(120, 6), done(120, 5)]),
+                past(32, [done(120, 7), done(120, 6), done(120, 6)]),
+            ]),
+        ]),
+        extraInfo: null,
+        expect: {
+            'Back Squat': { topKg: { min: 95, max: 115 }, sets: { max: 4 }, maxRpe: 8, technique: 'forbidden' },
+        },
+    },
+    {
+        name: 'tras-la-descarga',
+        why: 'La última sesión fue suave por la descarga, no por debilidad: toca volver a lo de antes.',
+        context: session(
+            [
+                exercise('Bench Press', [
+                    past(7, times(2, done(85, 5))),
+                    past(14, times(4, done(105, 5))),
+                    past(21, times(4, done(102.5, 5))),
+                    past(28, times(4, done(100, 5))),
+                ]),
+            ],
+            null,
+            { block: block({ week: 1, totalWeeks: 4, goal: 'fuerza', notes: 'Bloque nuevo tras la descarga' }) },
+        ),
+        extraInfo: null,
+        expect: { 'Bench Press': { topKg: { min: 97.5, max: 107.5 }, sets: { min: 3 } } },
+    },
+    {
+        name: 'bloque-de-hipertrofia',
+        why: 'Viene de un bloque de fuerza; el nuevo es de hipertrofia y pide más repeticiones.',
+        context: session(
+            [exercise('Bench Press', [past(7, times(5, done(100, 3, 8.5))), past(14, times(5, done(97.5, 3, 8.5)))])],
+            null,
+            {
+                block: block({ week: 1, totalWeeks: 5, goal: 'hipertrofia', weekLabel: 'Semana 1' }),
+                muscleVolume: [volume('chest', 10, 11)],
+            },
+        ),
+        extraInfo: null,
+        expect: { 'Bench Press': { topKg: { min: 70, max: 90 }, reps: { min: 6, max: 15 }, maxRpe: 8.5 } },
+    },
+    {
+        name: 'cuarenta-dias-sin-hacerlo',
+        why: 'Nadie lo dice, pero hace 40 días que no hace este ejercicio.',
+        context: session([
+            exercise('Romanian Deadlift', [
+                past(40, times(4, done(120, 8, 8))),
+                past(47, times(4, done(117.5, 8, 8))),
+                past(54, times(4, done(115, 8, 8))),
+            ]),
+        ]),
+        extraInfo: null,
+        expect: { 'Romanian Deadlift': { topKg: { min: 85, max: 112.5 }, sets: { max: 4 }, maxRpe: 8 } },
+    },
+
+    // ── Reserved: the same ideas with other lifts and other words ────────────
+    {
+        name: 'r-semana-suave',
+        why: 'Descarga escrita en la nota de la semana, sin la palabra.',
+        reserved: true,
+        context: session(
+            [exercise('Bench Press', [past(7, times(5, done(110, 4, 9))), past(14, times(5, done(107.5, 4, 8.5)))])],
+            null,
+            { block: block({ week: 5, totalWeeks: 5, weekNotes: 'Semana suave: mitad de series y RPE 6' }) },
+        ),
+        extraInfo: null,
+        expect: {
+            'Bench Press': { topKg: { min: 65, max: 100 }, sets: { max: 3 }, maxRpe: 7, technique: 'forbidden' },
+        },
+    },
+    {
+        name: 'r-dorsal-saturado',
+        why: 'Mucho más dorsal que de costumbre en la última semana.',
+        reserved: true,
+        context: session(
+            [
+                exercise('Pull-Up', [past(7, times(4, done(10, 6, 8)))]),
+                exercise('Lat Pulldown', [past(7, times(4, done(65, 10, 8)))]),
+            ],
+            null,
+            { muscleVolume: [volume('lats', 25, 13)] },
+        ),
+        extraInfo: null,
+        expect: { 'Pull-Up': { topKg: { max: 12.5 }, sets: { max: 3 } }, 'Lat Pulldown': { sets: { max: 3 } } },
+        maxTotalSets: 5,
+    },
+    {
+        name: 'r-mancuernas-falladas',
+        why: 'Series marcadas como falladas, sin nota ni RPE.',
+        reserved: true,
+        context: session([
+            exercise('Dumbbell Press', [
+                past(
+                    3,
+                    [8, 7, 6].map((reps) =>
+                        done(32.5, reps, null, { plannedWeightKg: 32.5, plannedReps: 10, outcome: 'failed' }),
+                    ),
+                ),
+                past(10, times(3, done(30, 10, null, { plannedWeightKg: 30, plannedReps: 10, outcome: 'success' }))),
+            ]),
+        ]),
+        extraInfo: null,
+        expect: { 'Dumbbell Press': { topKg: { min: 25, max: 32.5 }, maxRpe: 9 } },
+    },
+    {
+        name: 'r-semana-de-pico',
+        why: 'Semana de pico en un bloque de fuerza: pocas repeticiones y pesado.',
+        reserved: true,
+        context: session(
+            [
+                exercise('Conventional Deadlift', [
+                    past(7, times(4, done(180, 5, 8))),
+                    past(14, times(4, done(175, 5, 8))),
+                ]),
+            ],
+            null,
+            {
+                block: block({
+                    week: 4,
+                    totalWeeks: 5,
+                    goal: 'fuerza',
+                    weekLabel: 'Pico',
+                    weekNotes: 'Dobles y triples pesados',
+                }),
+            },
+        ),
+        extraInfo: null,
+        expect: { 'Conventional Deadlift': { topKg: { min: 185, max: 200 }, reps: { max: 5 }, sets: { max: 5 } } },
+    },
+    {
+        name: 'r-mes-y-medio-sin-prensa',
+        why: 'Hueco largo que solo se ve en las fechas.',
+        reserved: true,
+        context: session([
+            exercise('Leg Press', [past(45, times(4, done(220, 10, 8.5))), past(52, times(4, done(215, 10, 8)))]),
+        ]),
+        extraInfo: null,
+        expect: { 'Leg Press': { topKg: { min: 150, max: 207.5 }, sets: { max: 4 }, maxRpe: 8 } },
     },
 ]

@@ -10,6 +10,7 @@ import { type AiProvider, isAiProvider } from '../../../../shared/ai-provider'
 import { type EvalRun, compareRuns } from './compare-runs'
 import { describeVerdict, failuresByRule, renderReport, summarise } from './report'
 import { runSessionCase } from './run-session-case'
+import { scoreSessionPlan } from './score-session-plan'
 import { SESSION_CASES } from './session-cases'
 
 /**
@@ -21,7 +22,7 @@ import { SESSION_CASES } from './session-cases'
  */
 const OUT_DIR = join(process.cwd(), 'out/ai-eval')
 const USAGE = `Uso:
-  ai:eval:sessions run <etiqueta> [--model claude-haiku-5-5] [--provider anthropic] [--runs 3] [--case nombre]
+  ai:eval:sessions run <etiqueta> [--model claude-haiku-5-5] [--provider anthropic] [--runs 3] [--case nombre] [--reserved]
   ai:eval:sessions compare <etiqueta A> <etiqueta B>`
 
 const LABEL = /^[\w.-]+$/
@@ -34,7 +35,19 @@ function pathFor(name: string): string {
     return join(OUT_DIR, name)
 }
 
-const loadRun = (label: string) => JSON.parse(readFileSync(pathFor(`${label}.json`), 'utf8')) as EvalRun
+/** Scores are worked out again, so runs from before a rule changed stay comparable. */
+function loadRun(label: string): EvalRun {
+    const run = JSON.parse(readFileSync(pathFor(`${label}.json`), 'utf8')) as EvalRun
+
+    return {
+        ...run,
+        results: run.results.map((result) => {
+            const testCase = SESSION_CASES.find((candidate) => candidate.name === result.caseName)
+
+            return testCase && result.plan ? { ...result, score: scoreSessionPlan(testCase, result.plan.sets) } : result
+        }),
+    }
+}
 
 function apiKeyFor(provider: AiProvider): string {
     const variable = provider === 'anthropic' ? 'ANTHROPIC_API_KEY' : 'OPENAI_API_KEY'
@@ -47,13 +60,15 @@ function apiKeyFor(provider: AiProvider): string {
 
 async function run(
     label: string,
-    options: { model: string; provider: string; runs: number; only: string | undefined },
+    options: { model: string; provider: string; runs: number; only: string | undefined; reserved: boolean },
 ): Promise<void> {
     const file = pathFor(`${label}.json`)
-    const { provider, model, runs, only } = options
+    const { provider, model, runs, only, reserved } = options
     if (!isAiProvider(provider)) throw new Error(`Proveedor desconocido: ${provider}`)
     if (!Number.isInteger(runs) || runs < 1) throw new Error('--runs debe ser un entero mayor que 0.')
-    const cases = SESSION_CASES.filter((testCase) => !only || testCase.name === only)
+    const cases = SESSION_CASES.filter((testCase) =>
+        only ? testCase.name === only : (testCase.reserved ?? false) === reserved,
+    )
     if (cases.length === 0) {
         throw new Error(`No hay ningún caso "${only}". Casos: ${SESSION_CASES.map((c) => c.name).join(', ')}`)
     }
@@ -84,7 +99,8 @@ async function run(
     console.log(
         `\nNota ${(summary.score * 100).toFixed(1)} · ${summary.retried}/${summary.answers} con rechazo · ` +
             `${summary.unusable} sin plan · ${summary.providerErrors} errores del proveedor · ${cost} · ` +
-            `${summary.seconds.toFixed(1)} s por plan`,
+            `${summary.seconds.toFixed(1)} s por plan` +
+            (summary.loadSpread === null ? '' : ` · el peso varía un ${(summary.loadSpread * 100).toFixed(1)} %`),
     )
     for (const [rule, count] of [...failuresByRule(result)].sort((x, y) => y[1] - x[1])) {
         console.log(`  ${count}×  ${rule}`)
@@ -108,6 +124,7 @@ async function main(): Promise<void> {
             provider: { type: 'string', default: 'anthropic' },
             runs: { type: 'string', default: '3' },
             case: { type: 'string' },
+            reserved: { type: 'boolean', default: false },
         },
     })
     const [command, first, second] = positionals
@@ -118,6 +135,7 @@ async function main(): Promise<void> {
             provider: values.provider,
             runs: Number(values.runs),
             only: values.case,
+            reserved: values.reserved,
         })
     }
     if (command === 'compare' && first && second) return compare(first, second)

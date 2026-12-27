@@ -47,22 +47,28 @@ manual.
 # Session eval
 
 `sessions/` measures the **session** planner and compares two states of it. The
-15 cases (`session-cases.ts`) are invented athletes; each says what a coach would
+cases (`session-cases.ts`) are invented athletes; each says what a coach would
 insist on. Every case goes through the app's own `SetPrescriber`, so any change to
 the prompt, the parser or the loads is what gets measured.
 
 ```bash
 cd apps/api
-ANTHROPIC_API_KEY=... pnpm ai:eval:sessions run base        # 15 cases × 3 runs
+ANTHROPIC_API_KEY=... pnpm ai:eval:sessions run base        # 3 runs of each case
 # change the prompt, the context, the model...
 ANTHROPIC_API_KEY=... pnpm ai:eval:sessions run nuevo
 pnpm ai:eval:sessions compare base nuevo                    # no key needed
 ```
 
-Options for `run`: `--model`, `--provider`, `--runs`, `--case <name>`. Results and
+Options for `run`: `--model`, `--provider`, `--runs`, `--case <name>`,
+`--reserved`. Results and
 the Markdown report go to `apps/api/out/ai-eval/` (git-ignored).
 
 - The score weighs safety 50 %, fit to the athlete 30 % and progression 20 %.
 - An unusable answer scores 0. A provider failure is left out.
 - A difference smaller than the spread between runs is reported as a tie.
+- Cases marked `reserved` stay out of the default run. Use `--reserved` to confirm
+  an improvement, never to tune the prompt.
+- `compare` scores both runs again with today's rules, so old results stay valid
+  after a rule changes (not after a case's data changes).
+- The report also says how much the weight moves between runs of the same case.
 - Rules catch bad plans; they cannot tell a good plan from a great one.

@@ -19,6 +19,7 @@ import { IdGenerator } from './application/ports/id-generator.port'
 import { MesocycleListReadModel } from './application/ports/mesocycle-list.read-model'
 import { MesocycleMetrics } from './application/ports/mesocycle-metrics.port'
 import { SetMetrics } from './application/ports/set-metrics.port'
+import { MuscleVolumeReadModel } from './application/ports/muscle-volume.read-model'
 import { TrainingDashboardReadModel } from './application/ports/training-dashboard.read-model'
 import { UserTrainingReadModel } from './application/ports/user-training.read-model'
 import { WorkoutHistoryReadModel } from './application/ports/workout-history.read-model'
@@ -34,6 +35,7 @@ import { DrizzleCoachRosterReadModel } from './infrastructure/persistence/read-m
 import { DrizzleExerciseSessionHistoryReadModel } from './infrastructure/persistence/read-models/drizzle-exercise-session-history.read-model'
 import { DrizzleExerciseStatsReadModel } from './infrastructure/persistence/read-models/drizzle-exercise-stats.read-model'
 import { DrizzleMesocycleListReadModel } from './infrastructure/persistence/read-models/drizzle-mesocycle-list.read-model'
+import { DrizzleMuscleVolumeReadModel } from './infrastructure/persistence/read-models/drizzle-muscle-volume.read-model'
 import { DrizzleTrainingDashboardReadModel } from './infrastructure/persistence/read-models/drizzle-training-dashboard.read-model'
 import { DrizzleUserTrainingReadModel } from './infrastructure/persistence/read-models/drizzle-user-training.read-model'
 import { DrizzleWorkoutHistoryReadModel } from './infrastructure/persistence/read-models/drizzle-workout-history.read-model'
@@ -66,6 +68,7 @@ const ADAPTERS: Provider[] = [
     { provide: MesocycleMetrics, useClass: PrometheusMesocycleMetrics },
     { provide: SetMetrics, useClass: PrometheusSetMetrics },
     { provide: AthleteStrengthReadModel, useClass: DrizzleAthleteStrengthReadModel },
+    { provide: MuscleVolumeReadModel, useClass: DrizzleMuscleVolumeReadModel },
     { provide: UserTrainingReadModel, useClass: DrizzleUserTrainingReadModel },
     { provide: CoachRosterReadModel, useClass: DrizzleCoachRosterReadModel },
 ]
