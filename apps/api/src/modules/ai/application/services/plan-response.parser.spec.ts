@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { CATALOG_IDS, MesocycleDesignContextMother } from '../../../../../tests/mothers/ai'
 import { ModelAnswerRejection } from './model-answer'
 import { parsePlanResponse } from './plan-response.parser'
 
@@ -210,6 +211,41 @@ describe('parsePlanResponse', () => {
 
         it('accepts drops without weights when the main set has none either', () => {
             expect(withTechnique(drops(null), { weightKg: null })?.kind).toBe('dropset')
+        })
+    })
+
+    describe('exercises it adds', () => {
+        const { catalog } = MesocycleDesignContextMother.create()
+        const scope = { catalog, inSession: [CATALOG_IDS.squat] }
+        const adding = (...slugs: string[]) =>
+            JSON.stringify({
+                rationale: 'Added.',
+                exercises: bothExercises(),
+                added: slugs.map((slug) => ({ slug, sets: [set()] })),
+            })
+
+        it('matches them to the catalog by slug', () => {
+            const plan = parsePlanResponse(adding('bench-press'), EXPECTED, scope)
+
+            expect(plan.added).toMatchObject([
+                { exercise: { exerciseId: CATALOG_IDS.bench }, sets: [{ order: 1, plannedReps: 5 }] },
+            ])
+        })
+
+        it.each([
+            ['a slug it made up', adding('landmine-press'), scope, /not a slug from the catalog/],
+            ['one the session already has', adding('low-bar-squat'), scope, /already in the session/],
+            ['the same one twice', adding('bench-press', 'bench-press'), scope, /added twice/],
+            ['any, when nobody asked', adding('bench-press'), undefined, /nobody asked/],
+        ])('rejects %s', (_, text, additions, reason) => {
+            expect(() => parsePlanResponse(text, EXPECTED, additions)).toThrow(reason)
+        })
+
+        it('can be the whole plan, but the plan cannot be empty', () => {
+            const only = JSON.stringify({ rationale: 'x', added: [{ slug: 'bench-press', sets: [set()] }] })
+
+            expect(parsePlanResponse(only, [], scope).added).toHaveLength(1)
+            expect(() => parsePlanResponse(answer([]), [], scope)).toThrow(/no exercises/)
         })
     })
 })

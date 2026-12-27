@@ -1,8 +1,8 @@
 import { graphql } from '@/lib/graphql/__generated__'
 
 /**
- * AI-programmed sessions. A draft proposes targets for the session's existing
- * sets; nothing is written until it is accepted.
+ * AI-programmed sessions. A draft proposes targets for the session's exercises,
+ * and new ones when the athlete asks for them; nothing is written until it is accepted.
  */
 export const SessionPlanDraftDocument = graphql(`
     query SessionPlanDraft($sessionId: ID!) {
@@ -31,6 +31,10 @@ export const AiPlanDraftFieldsFragment = graphql(`
             technique {
                 ...AiDraftTechniqueFields
             }
+        }
+        addedExercises {
+            entryId
+            exerciseId
         }
         messages {
             id

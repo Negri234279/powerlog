@@ -1,4 +1,5 @@
 import type { PrescribedTechnique } from '../../../../shared/contracts/prescribed-technique'
+import type { AddedExercise } from '../../../../shared/contracts/session-plan-applier'
 import type { AiPlanDraftAggregate } from '../../domain/entities/ai-plan-draft.entity'
 
 export interface AiPlanDraftSetView {
@@ -28,6 +29,7 @@ export interface AiPlanDraftView {
     model: string
     status: string
     sets: AiPlanDraftSetView[]
+    addedExercises: AddedExercise[]
     messages: AiPlanDraftMessageView[]
     /** The resolved draft this one continues, if any. */
     parentDraftId: string | null
@@ -44,6 +46,7 @@ export function toAiPlanDraftView(draft: AiPlanDraftAggregate): AiPlanDraftView 
         model: draft.model,
         status: draft.status.value,
         sets: draft.sets.map((set) => ({ ...set })),
+        addedExercises: draft.addedExercises.map((exercise) => ({ ...exercise })),
         messages: draft.messages.map((message) => ({
             id: message.id,
             role: message.role,

@@ -7,12 +7,19 @@ import {
     InMemoryAiPlanDraftRepository,
     InMemoryAiProviderConfigRepository,
     StubLlmProviderClient,
+    StubMesocycleDesignContextReader,
     StubSessionPlanContextReader,
     stubRegistry,
 } from '../../../../../../tests/doubles/ai'
 import { FakeEntitlements, FakeProfiles, RecordingEventBus, silentLogger } from '../../../../../../tests/doubles/shared'
 import { FeatureNotInPlanError } from '../../../../../shared/contracts/entitlements'
-import { AiPlanDraftMother, AiProviderConfigMother, SessionPlanContextMother } from '../../../../../../tests/mothers/ai'
+import {
+    AiPlanDraftMother,
+    AiProviderConfigMother,
+    CATALOG_IDS,
+    MesocycleDesignContextMother,
+    SessionPlanContextMother,
+} from '../../../../../../tests/mothers/ai'
 import type { SessionPlanContext } from '../../../../../shared/contracts/session-plan-context'
 import { NoDefaultAiProviderError, SessionNotProgrammableError } from '../../../domain/errors/ai-plan.errors'
 import { AiConversation } from '../../services/ai-conversation.service'
@@ -43,6 +50,7 @@ describe('GenerateSessionPlanDraftHandler', () => {
     let configs: InMemoryAiProviderConfigRepository
     let openai: StubLlmProviderClient
     let reader: StubSessionPlanContextReader
+    let library: StubMesocycleDesignContextReader
     let entitlements: FakeEntitlements
 
     const buildHandler = (context: SessionPlanContext | null = SessionPlanContextMother.create()) => {
@@ -51,6 +59,7 @@ describe('GenerateSessionPlanDraftHandler', () => {
         return new GenerateSessionPlanDraftHandler(
             drafts,
             reader,
+            library,
             new SetPrescriber(
                 new AiProviderResolver(configs),
                 new AiConversation(
@@ -70,6 +79,7 @@ describe('GenerateSessionPlanDraftHandler', () => {
 
     beforeEach(() => {
         drafts = new InMemoryAiPlanDraftRepository()
+        library = new StubMesocycleDesignContextReader(MesocycleDesignContextMother.create())
         configs = new InMemoryAiProviderConfigRepository()
         configs.seed(AiProviderConfigMother.openai({ userId: USER_ID, model: 'gpt-5', isDefault: true }))
         openai = new StubLlmProviderClient('openai').willAnswer(validPlan)
@@ -148,6 +158,66 @@ describe('GenerateSessionPlanDraftHandler', () => {
         expect(openai.completeCalls[0]?.messages[0]?.content).toContain('shoulder is sore')
         expect(view.messages[0]).toMatchObject({ role: 'user', content: 'shoulder is sore' })
         expect(view.messages[1]?.role).toBe('assistant')
+    })
+
+    describe('when the athlete asks for exercises the session does not have', () => {
+        const withBench = JSON.stringify({
+            rationale: 'Added the bench press.',
+            exercises: JSON.parse(validPlan).exercises,
+            added: [{ slug: 'bench-press', sets: [{ weightKg: null, reps: 8, rpe: 8, rir: null, note: null }] }],
+        })
+        const ask = (extraInfo: string | null) =>
+            new GenerateSessionPlanDraftCommand(USER_ID, SESSION_ID, null, extraInfo)
+
+        it('drafts them under the entry id they will have, with a load from the athlete’s strength', async () => {
+            openai = new StubLlmProviderClient('openai').willAnswer(withBench)
+
+            const view = await buildHandler().execute(ask('mete también press de banca'))
+
+            expect(view.addedExercises).toEqual([
+                { entryId: expect.any(String) as string, exerciseId: CATALOG_IDS.bench },
+            ])
+            const { entryId } = view.addedExercises[0]!
+            // 8 @8 is ten reps to failure: 73.9 % of an e1RM of 120.
+            expect(view.sets.filter((set) => set.entryId === entryId)).toMatchObject([
+                { order: 1, plannedWeightKg: 87.5, plannedReps: 8 },
+            ])
+        })
+
+        it('reads the strength of whoever will lift it', async () => {
+            const athletes = SessionPlanContextMother.create({ ownerId: 'athlete-1' })
+
+            await buildHandler(athletes).execute(ask('press suave'))
+
+            expect(library.readTrainees).toEqual(['athlete-1'])
+        })
+
+        it('builds an empty session from the request alone', async () => {
+            openai = new StubLlmProviderClient('openai').willAnswer(
+                JSON.stringify({ ...JSON.parse(withBench), exercises: [] }),
+            )
+
+            const view = await buildHandler(SessionPlanContextMother.empty()).execute(ask('un entreno de pecho'))
+
+            expect(view.addedExercises).toHaveLength(1)
+        })
+
+        it('has nothing to fill an empty session with when nobody asked for anything', async () => {
+            const handler = buildHandler(SessionPlanContextMother.empty())
+
+            await expect(handler.execute(ask(null))).rejects.toThrow(SessionNotProgrammableError)
+            expect(openai.completeCalls).toEqual([])
+        })
+
+        it('sends no catalog, and accepts no additions, without a request', async () => {
+            openai = new StubLlmProviderClient('openai').willAnswer(withBench, validPlan)
+
+            const view = await buildHandler().execute(ask(null))
+
+            expect(library.readFor).toEqual([])
+            expect(typeof openai.completeCalls[0]?.system).toBe('string')
+            expect(view.addedExercises).toEqual([])
+        })
     })
 
     it('opens the thread with the model’s rationale when nothing extra was said', async () => {

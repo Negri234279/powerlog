@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { type LlmCompletionRequest, LlmProviderClient } from '../../../../ai/llm-provider.port'
 import { ProviderRateLimitedError } from '../../../../ai/ai.errors'
 import type { PlanDraftSet } from '../../domain/entities/ai-plan-draft.entity'
+import { CATALOG } from '../shared/catalog'
 import { type EvalRun, compareRuns, loadSpread } from '../shared/compare-runs'
 import { renderReport, summarise } from '../shared/report'
 import { runCase } from '../shared/run-case'
@@ -98,6 +99,23 @@ describe('scoreSessionPlan', () => {
         expect(failed('esquema-ya-planificado', sets({ rpe: 8 }))).toEqual([])
         expect(failed('esquema-ya-planificado', sets({ rpe: 9 }))).toEqual(['keeps_scheme'])
         expect(failed('esquema-ya-planificado', sets({ rpe: 8 }).slice(1))).toContain('set_count')
+    })
+
+    it('judges what was added against what was asked for', () => {
+        const added = (slug: string, plannedWeightKg: number | null = null) => ({
+            exercise: CATALOG.find((exercise) => exercise.slug === slug)!,
+            sets: plan('', 3, { plannedWeightKg }),
+        })
+        const rules = (name: string, ...additions: ReturnType<typeof added>[]) =>
+            scoreSessionPlan(caseNamed(name), [], additions)
+                .checks.filter(({ ok, rule }) => !ok && /^(added|invented)/.test(rule))
+                .map(({ rule }) => rule)
+
+        expect(rules('pide-laterales-libres', added('lateral-raise', 10))).toEqual([])
+        expect(rules('pide-laterales-libres', added('cable-lateral-raise'))).toEqual(['added_fit'])
+        expect(rules('pide-dos-de-hombro', added('lateral-raise', 10))).toEqual(['added_count', 'invented_load'])
+        // Asking for a dropset is no request for more exercises.
+        expect(rules('dropset-pedido', added('lateral-raise'))).toEqual(['added_count'])
     })
 
     it('wants the technique only where it was asked for', () => {

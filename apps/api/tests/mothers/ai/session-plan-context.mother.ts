@@ -70,8 +70,14 @@ export const SessionPlanContextMother = {
                     ],
                 },
             ],
+            otherExercises: [],
             ...overrides,
         }
+    },
+
+    /** A session with nothing in it yet. */
+    empty(): SessionPlanContext {
+        return SessionPlanContextMother.create({ exercises: [] })
     },
 
     /** A session whose exercises carry no sets — nothing to prescribe. */

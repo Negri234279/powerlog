@@ -1,11 +1,13 @@
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs'
 
 import type { LlmMessage } from '../../../../../ai/llm-provider.port'
+import { MesocycleDesignContextReader } from '../../../../../shared/contracts/mesocycle-design-context'
 import { SessionPlanContextReader } from '../../../../../shared/contracts/session-plan-context'
 import { AiPlanDraftNotFoundError, SessionNotProgrammableError } from '../../../domain/errors/ai-plan.errors'
 import { AiPlanDraftRepository } from '../../../domain/repositories/ai-plan-draft.repository'
 import { Clock } from '../../ports/clock.port'
 import { IdGenerator } from '../../ports/id-generator.port'
+import { canBeProgrammed, toDraftPlan } from '../../services/draft-plan'
 import { buildRefinePrompt, SESSION_PLAN_PROMPT_VERSION } from '../../services/plan-prompt.service'
 import { SetPrescriber } from '../../services/set-prescriber.service'
 import { type AiPlanDraftView, toAiPlanDraftView } from '../../views/ai-plan-draft.view'
@@ -22,6 +24,7 @@ export class RefinePlanDraftHandler implements ICommandHandler<RefinePlanDraftCo
     constructor(
         private readonly drafts: AiPlanDraftRepository,
         private readonly context: SessionPlanContextReader,
+        private readonly library: MesocycleDesignContextReader,
         private readonly prescriber: SetPrescriber,
         private readonly clock: Clock,
         private readonly ids: IdGenerator,
@@ -39,21 +42,31 @@ export class RefinePlanDraftHandler implements ICommandHandler<RefinePlanDraftCo
         // revised against that exercise alone, or the model is handed sets it never
         // proposed and the answer fails validation.
         const context = await this.context.read(command.userId, draft.sessionId, draft.entryId ?? undefined)
-        if (!context || context.exercises.length === 0) throw new SessionNotProgrammableError()
+        if (!canBeProgrammed(context, { entryId: draft.entryId, hasRequest: true })) {
+            throw new SessionNotProgrammableError()
+        }
+
+        const library = await this.library.read(command.userId, context.ownerId)
+        const slugs = new Map(library.catalog.map(({ exerciseId, slug }) => [exerciseId, slug]))
+        const added = draft.addedExercises.flatMap((exercise) => {
+            const slug = slugs.get(exercise.exerciseId)
+
+            return slug ? [{ ...exercise, slug }] : []
+        })
 
         const thread: LlmMessage[] = [
             ...draft.messages.map((message) => ({ role: message.role, content: message.content })),
-            { role: 'user' as const, content: buildRefinePrompt(command.message, draft.sets) },
+            { role: 'user' as const, content: buildRefinePrompt(command.message, draft.sets, added) },
         ]
 
-        const parsed = await this.prescriber.prescribe(config, context, { thread, model: draft.model })
+        const parsed = await this.prescriber.prescribe(config, context, { thread, model: draft.model, library })
         const now = this.clock.now()
 
         // Recorded only once the model answered: a failed call leaves no trace of
         // a request that was never acted on.
         draft.addMessage({ id: this.ids.uuid(), role: 'user', content: command.message }, now)
         draft.revise(
-            parsed.sets,
+            toDraftPlan(parsed, this.ids),
             {
                 rationaleId: this.ids.uuid(),
                 rationale: parsed.rationale,

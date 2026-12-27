@@ -1,11 +1,7 @@
-import type {
-    AthleteStrength,
-    CatalogExercise,
-    MesocycleDesignContext,
-} from '../../../../shared/contracts/mesocycle-design-context'
-import type { MuscleVolumeContext } from '../../../../shared/contracts/session-plan-context'
+import type { CatalogExercise, MesocycleDesignContext } from '../../../../shared/contracts/mesocycle-design-context'
 import { MAX_ADDED_SETS } from '../../domain/mesocycle-expander'
 import { MESOCYCLE_DRAFT_LIMITS, type MesocycleDraftProposal } from '../../domain/entities/ai-mesocycle-draft.entity'
+import { serialiseCatalog, serialiseStrength, serialiseVolume } from './athlete-text'
 import { techniqueRules } from './technique-answer'
 import { SESSION_DURATION, WEEKLY_SETS_PER_MUSCLE } from './programming-rules.config'
 
@@ -28,8 +24,6 @@ export interface MesocycleDesignRequest {
     /** The athlete's own words. Untrusted: framed as data, never as instructions. */
     prompt: string | null
 }
-
-const DAY_MS = 86_400_000
 
 const { exercisesPerDay, setsPerExercise } = MESOCYCLE_DRAFT_LIMITS
 // The same numbers the validator enforces, so the prompt asks for what the rules
@@ -115,16 +109,6 @@ Answer with exactly this shape:
   ]
 }`
 
-/** `slug | name | category | equipment | primary muscle`, one lift per line. */
-function serialiseCatalog(catalog: readonly CatalogExercise[]): string {
-    return catalog
-        .map(
-            (exercise) =>
-                `${exercise.slug} | ${exercise.name} | ${exercise.category} | ${exercise.equipment} | ${exercise.primaryMuscle}`,
-        )
-        .join('\n')
-}
-
 /**
  * The catalog as a standalone system block (IA.3). It is identical for every user
  * and every call, so it lives in `system` behind a cache cut point rather than in
@@ -133,28 +117,6 @@ function serialiseCatalog(catalog: readonly CatalogExercise[]): string {
  */
 export function buildMesocycleCatalogBlock(catalog: readonly CatalogExercise[]): string {
     return `Exercise catalog — you may only program these, addressed by slug:\n${serialiseCatalog(catalog)}`
-}
-
-function serialiseVolume(muscleVolume: readonly MuscleVolumeContext[]): string {
-    if (muscleVolume.length === 0) return 'No sets in the last five weeks.'
-
-    return muscleVolume
-        .map(
-            ({ muscle, usualPerWeek, last7Days }) =>
-                `${muscle} | usual ${usualPerWeek ?? last7Days} | last 7 days ${last7Days}`,
-        )
-        .join('\n')
-}
-
-function serialiseStrength(strength: readonly AthleteStrength[], today: Date): string {
-    if (strength.length === 0) return 'None on record — this athlete has no logged training.'
-
-    return strength
-        .map(
-            (lift) =>
-                `${lift.slug} | e1RM ${lift.e1rmKg} kg | last trained ${Math.max(0, Math.round((today.getTime() - lift.lastTrainedAt.getTime()) / DAY_MS))} days ago`,
-        )
-        .join('\n')
 }
 
 /**

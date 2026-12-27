@@ -2,12 +2,14 @@ import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs'
 import { PinoLogger } from 'nestjs-pino'
 
 import { Entitlements } from '../../../../../shared/contracts/entitlements'
+import { MesocycleDesignContextReader } from '../../../../../shared/contracts/mesocycle-design-context'
 import { SessionPlanContextReader } from '../../../../../shared/contracts/session-plan-context'
 import { AiPlanDraftAggregate } from '../../../domain/entities/ai-plan-draft.entity'
 import { SessionNotProgrammableError } from '../../../domain/errors/ai-plan.errors'
 import { AiPlanDraftRepository } from '../../../domain/repositories/ai-plan-draft.repository'
 import { Clock } from '../../ports/clock.port'
 import { IdGenerator } from '../../ports/id-generator.port'
+import { canBeProgrammed, toDraftPlan } from '../../services/draft-plan'
 import { SESSION_PLAN_PROMPT_VERSION } from '../../services/plan-prompt.service'
 import { SetPrescriber } from '../../services/set-prescriber.service'
 import { type AiPlanDraftView, toAiPlanDraftView } from '../../views/ai-plan-draft.view'
@@ -21,6 +23,7 @@ export class GenerateSessionPlanDraftHandler implements ICommandHandler<
     constructor(
         private readonly drafts: AiPlanDraftRepository,
         private readonly context: SessionPlanContextReader,
+        private readonly library: MesocycleDesignContextReader,
         private readonly prescriber: SetPrescriber,
         private readonly entitlements: Entitlements,
         private readonly clock: Clock,
@@ -35,9 +38,11 @@ export class GenerateSessionPlanDraftHandler implements ICommandHandler<
         // yours to manage reads as null) and it says WHOSE session this is — which
         // decides the plan that pays for the AI below.
         const context = await this.context.read(command.userId, command.sessionId, command.entryId ?? undefined)
-        // No exercises means the session is empty, or the named entry is not in
-        // it. Exercises *without sets* are fine — the model proposes the scheme.
-        if (!context || context.exercises.length === 0) throw new SessionNotProgrammableError()
+        // No exercises means the session is empty (fine, if the athlete says what to
+        // fill it with) or the named entry is not in it. Exercises *without sets* are
+        // fine too — the model proposes the scheme.
+        const hasRequest = Boolean(command.extraInfo)
+        if (!canBeProgrammed(context, { entryId: command.entryId, hasRequest })) throw new SessionNotProgrammableError()
 
         // The plan gate before the provider: the key is the user's own (BYOK), but
         // whether they may use the feature at all is ours to say. Programming your
@@ -52,7 +57,14 @@ export class GenerateSessionPlanDraftHandler implements ICommandHandler<
         const config = await this.prescriber.resolveConfig(command.userId)
         const model = config.modelFor('session_plan') as string
 
-        const parsed = await this.prescriber.prescribe(config, context, { extraInfo: command.extraInfo, model })
+        // What the athlete wrote may ask for exercises the session doesn't have.
+        const library = hasRequest ? await this.library.read(command.userId, context.ownerId) : null
+        const parsed = await this.prescriber.prescribe(config, context, {
+            extraInfo: command.extraInfo,
+            model,
+            library,
+        })
+        const plan = toDraftPlan(parsed, this.ids)
         const now = this.clock.now()
 
         // A session holds one proposal at a time; the old one is superseded.
@@ -69,7 +81,7 @@ export class GenerateSessionPlanDraftHandler implements ICommandHandler<
             entryId: command.entryId,
             provider: config.provider,
             model,
-            sets: parsed.sets,
+            ...plan,
             rationale: parsed.rationale,
             rationaleId: this.ids.uuid(),
             promptVersion: SESSION_PLAN_PROMPT_VERSION,
@@ -84,7 +96,8 @@ export class GenerateSessionPlanDraftHandler implements ICommandHandler<
             {
                 sessionId: command.sessionId,
                 provider: config.provider.value,
-                sets: parsed.sets.length,
+                sets: plan.sets.length,
+                addedExercises: plan.addedExercises.length,
                 scope: command.entryId ? 'exercise' : 'session',
             },
             'session plan drafted',

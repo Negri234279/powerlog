@@ -224,6 +224,8 @@ describe('GetSessionPlanContextHandler', () => {
 
         expect(context?.exercises).toHaveLength(1)
         expect(context?.exercises[0]?.entryId).toBe(target)
+        // Named all the same, so it is never proposed as something new.
+        expect(context?.otherExercises).toMatchObject([{ entryId: other.id, exerciseId: other.exerciseId }])
     })
 
     it('returns no exercises for an entry that is not in the session', async () => {

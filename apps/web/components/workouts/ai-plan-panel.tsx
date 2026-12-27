@@ -9,12 +9,11 @@ import { UpgradeGate, isPlanRefusal } from '@/components/billing/upgrade-gate'
 import { Field, Input, Textarea } from '@/components/ui/field'
 import { Bolt } from '@/components/ui/icons'
 import { HistoryEntryLink } from '@/components/ai/history-entry-link'
-import { ProposedSets } from '@/components/ai/proposed-sets'
+import { groupByEntry, ProposedSets } from '@/components/ai/proposed-sets'
 import { TrackedButton } from '@/components/ui/tracked'
 import { type Units } from '@/lib/units'
 import { useErrorMessage } from '@/lib/graphql/use-error-message'
 import {
-    type AiPlanDraft,
     type GeneratePlanVariables,
     useAcceptPlanDraft,
     useDiscardPlanDraft,
@@ -25,7 +24,6 @@ import {
 import type { WorkoutSessionData } from '@/lib/graphql/hooks/use-workouts'
 
 type Entries = NonNullable<WorkoutSessionData>['entries']
-type ProposedSet = AiPlanDraft['sets'][number]
 
 /**
  * The AI's proposal for a planned session: what it would program for each set,
@@ -56,10 +54,9 @@ export function AiPlanPanel({
     const t = useTranslations('aiPlan')
     const errorMessage = useErrorMessage()
 
-    // Any exercise is programmable now — the model proposes the set scheme, so
-    // an entry without sets is exactly the case the feature is for.
+    // An empty session can be programmed too, but only from what the athlete asks for.
     const hasEntries = entries.length > 0
-    const { data: draft, isLoading } = useSessionPlanDraft(sessionId, hasEntries)
+    const { data: draft, isLoading } = useSessionPlanDraft(sessionId, true)
 
     const generate = useGenerateSessionPlanDraft(sessionId)
     const refine = useRefinePlanDraft(sessionId)
@@ -88,26 +85,27 @@ export function AiPlanPanel({
         [entries, nameById],
     )
 
-    // The proposal is grouped per exercise entry; the session names the lift.
+    // Grouped per exercise: the session's own first, then the ones it would add.
     const proposalByEntry = useMemo(() => {
-        const byEntry = new Map<string, ProposedSet[]>()
-        for (const set of draft?.sets ?? []) {
-            const list = byEntry.get(set.entryId) ?? []
-            list.push(set)
-            byEntry.set(set.entryId, list)
-        }
+        const added = draft?.addedExercises ?? []
+        const names = new Map(
+            [...entries, ...added.map(({ entryId, exerciseId }) => ({ id: entryId, exerciseId }))].map((entry) => [
+                entry.id,
+                nameById.get(entry.exerciseId) ?? '',
+            ]),
+        )
 
-        return entries
-            .filter((entry) => byEntry.has(entry.id))
-            .map((entry) => ({
-                entryId: entry.id,
-                name: nameById.get(entry.exerciseId) ?? '',
-                sets: byEntry
-                    .get(entry.id)!
-                    .slice()
-                    .sort((a, b) => a.order - b.order),
-            }))
+        return groupByEntry(
+            draft?.sets ?? [],
+            entries.map((entry) => entry.id),
+            names,
+            added.map(({ entryId }) => entryId),
+        )
     }, [draft, entries, nameById])
+
+    // What the athlete asked for in the first place, so regenerating asks for it again.
+    const firstMessage = draft?.messages[0]
+    const originalRequest = firstMessage?.role === 'user' ? firstMessage.content : null
 
     async function run(action: () => Promise<unknown>, onDone?: () => void) {
         setError(null)
@@ -172,7 +170,7 @@ export function AiPlanPanel({
         )
     }
 
-    if (!hasEntries || isLoading) return null
+    if (isLoading) return null
 
     const busy = generate.isPending || refine.isPending || accept.isPending || discard.isPending
 
@@ -202,7 +200,9 @@ export function AiPlanPanel({
                     <div>
                         <p className="font-mono text-eyebrow uppercase text-text-faint">{t('eyebrow')}</p>
                         <h2 className="mt-3 font-display text-h3 text-text">{t('title')}</h2>
-                        <p className="mt-3 max-w-lg text-body text-text-dim">{draft ? t('draftBody') : t('body')}</p>
+                        <p className="mt-3 max-w-lg text-body text-text-dim">
+                            {draft ? t('draftBody') : hasEntries ? t('body') : t('emptyBody')}
+                        </p>
                     </div>
 
                     <div className="flex flex-col items-end gap-2">
@@ -264,9 +264,9 @@ export function AiPlanPanel({
                             <TrackedButton
                                 analyticsId="ai-plan-regenerate"
                                 type="button"
-                                // Regenerating keeps the draft's scope: a proposal for
-                                // one exercise stays about that exercise.
-                                onClick={() => void onGenerate({ entryId: draft.entryId })}
+                                // Regenerating keeps the draft's scope and request: a
+                                // proposal for one exercise stays about that exercise.
+                                onClick={() => void onGenerate({ entryId: draft.entryId, extraInfo: originalRequest })}
                                 disabled={busy}
                                 className="rounded-full px-4 py-2 text-sm text-text-dim transition-colors duration-300 hover:text-text disabled:opacity-50"
                             >
@@ -287,13 +287,17 @@ export function AiPlanPanel({
                 ) : (
                     <div className="mt-6 space-y-5">
                         <div className="max-w-lg">
-                            <Field label={t('extraInfo')} htmlFor="ai-plan-extra" hint={t('extraInfoHint')}>
+                            <Field
+                                label={hasEntries ? t('extraInfo') : t('emptyRequest')}
+                                htmlFor="ai-plan-extra"
+                                hint={hasEntries ? t('extraInfoHint') : undefined}
+                            >
                                 <Textarea
                                     id="ai-plan-extra"
                                     value={extraInfo}
                                     onChange={(event) => setExtraInfo(event.target.value)}
                                     maxLength={1000}
-                                    placeholder={t('extraInfoPlaceholder')}
+                                    placeholder={hasEntries ? t('extraInfoPlaceholder') : t('emptyPlaceholder')}
                                     disabled={busy}
                                 />
                             </Field>
@@ -306,7 +310,7 @@ export function AiPlanPanel({
                                 analyticsId="ai-plan-generate"
                                 type="button"
                                 onClick={() => void onGenerate()}
-                                disabled={busy}
+                                disabled={busy || (!hasEntries && extraInfo.trim() === '')}
                                 className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-4 py-2 text-sm text-text transition-colors duration-300 hover:bg-white/[0.1] disabled:opacity-60"
                             >
                                 <Bolt className="size-4" />

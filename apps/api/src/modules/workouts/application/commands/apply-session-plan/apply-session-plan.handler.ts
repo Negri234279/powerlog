@@ -4,7 +4,12 @@ import { ApplySessionPlanCommand } from '../../../../../shared/contracts/apply-s
 import { CoachLinks } from '../../../../../shared/contracts/coach-links'
 import type { PrescribedSet } from '../../../../../shared/contracts/session-plan-applier'
 import type { WorkoutSetFields } from '../../../domain/entities/workout-set.entity'
-import { ExerciseEntryNotFoundError, WorkoutSessionNotFoundError } from '../../../domain/errors/workouts.errors'
+import {
+    ExerciseEntryNotFoundError,
+    ExerciseNotFoundError,
+    WorkoutSessionNotFoundError,
+} from '../../../domain/errors/workouts.errors'
+import { ExerciseRepository } from '../../../domain/repositories/exercise.repository'
 import { WorkoutSessionRepository } from '../../../domain/repositories/workout-session.repository'
 import { RepsRangeVO } from '../../../domain/value-objects/reps-range.vo'
 import { RirRangeVO } from '../../../domain/value-objects/rir-range.vo'
@@ -23,6 +28,10 @@ import { requireManageableSession } from '../../require-manageable-session'
  * entry id belongs to it — all checked before a single set is touched, so a stale
  * plan leaves the session exactly as it was.
  *
+ * Exercises the plan adds are created first, at the end of the session, with the
+ * entry id they were proposed under. One that is already there was written by an
+ * earlier attempt, so it is filled in rather than added twice.
+ *
  * Prescriptions are positional within their entry: position `n` fills the nth
  * existing set's targets, positions past the end append new planned sets. The
  * plan decides how many working sets a day has, but it never deletes a set the
@@ -35,6 +44,7 @@ export class ApplySessionPlanHandler implements ICommandHandler<ApplySessionPlan
         private readonly clock: Clock,
         private readonly ids: IdGenerator,
         private readonly coachLinks: CoachLinks,
+        private readonly exercises: ExerciseRepository,
     ) {}
 
     async execute(command: ApplySessionPlanCommand): Promise<void> {
@@ -49,11 +59,18 @@ export class ApplySessionPlanHandler implements ICommandHandler<ApplySessionPlan
 
         // Whole-plan validation up front: one stale entry rejects everything.
         const entryIds = new Set(session.entries.map((entry) => entry.id))
+        const added = command.addedExercises.filter((exercise) => !entryIds.has(exercise.entryId))
+        for (const { entryId, exerciseId } of added) {
+            if (!(await this.exercises.findById(exerciseId))) throw new ExerciseNotFoundError()
+            entryIds.add(entryId)
+        }
         for (const prescribed of command.sets) {
             if (!entryIds.has(prescribed.entryId)) throw new ExerciseEntryNotFoundError()
         }
 
         const now = this.clock.now()
+        for (const { entryId, exerciseId } of added) session.addEntry({ id: entryId, exerciseId }, now)
+
         for (const [entryId, prescriptions] of groupByEntry(command.sets)) {
             // Existing sets in position order; entities keep them sorted already.
             const existing = [...session.entries.find((entry) => entry.id === entryId)!.sets]

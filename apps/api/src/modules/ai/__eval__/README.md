@@ -15,7 +15,7 @@ pnpm ai:eval:sessions compare base nuevo                    # no key needed
 ```
 
 For blocks it is the same with `ai:eval:mesocycles`. It is slower (about 25 s a
-block), and its cases choose from the whole seeded catalog (`catalog.txt`).
+block), and its cases choose from the whole seeded catalog (`shared/catalog.txt`).
 
 Options for `run`: `--model`, `--provider`, `--runs`, `--case <name>`,
 `--reserved`. Results and

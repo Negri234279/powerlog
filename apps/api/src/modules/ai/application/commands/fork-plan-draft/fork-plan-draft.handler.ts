@@ -8,6 +8,7 @@ import { AiPlanDraftNotFoundError, SessionNotProgrammableError } from '../../../
 import { AiPlanDraftRepository } from '../../../domain/repositories/ai-plan-draft.repository'
 import { Clock } from '../../ports/clock.port'
 import { IdGenerator } from '../../ports/id-generator.port'
+import { canBeProgrammed } from '../../services/draft-plan'
 import { SetPrescriber } from '../../services/set-prescriber.service'
 import { type AiPlanDraftView, toAiPlanDraftView } from '../../views/ai-plan-draft.view'
 import { ForkPlanDraftCommand } from './fork-plan-draft.command'
@@ -40,7 +41,8 @@ export class ForkPlanDraftHandler implements ICommandHandler<ForkPlanDraftComman
         // deleted since. Reading it is also the authorization, and it says whose
         // session this is, which decides the plan that pays for the AI.
         const context = await this.context.read(command.userId, source.sessionId, source.entryId ?? undefined)
-        if (!context || context.exercises.length === 0) throw new SessionNotProgrammableError()
+        const hasRequest = source.addedExercises.length > 0
+        if (!canBeProgrammed(context, { entryId: source.entryId, hasRequest })) throw new SessionNotProgrammableError()
 
         const audience = context.ownerId === command.userId ? 'athlete' : 'coach'
         await this.entitlements.assertFeature(command.userId, audience, 'ai')
@@ -62,6 +64,7 @@ export class ForkPlanDraftHandler implements ICommandHandler<ForkPlanDraftComman
         const fork = AiPlanDraftAggregate.fork({
             id: this.ids.uuid(),
             source,
+            sessionEntryIds: [...context.exercises, ...context.otherExercises].map(({ entryId }) => entryId),
             provider: config.provider,
             model: config.model as string,
             rationaleId: this.ids.uuid(),

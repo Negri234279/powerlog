@@ -17,7 +17,7 @@ export class CommandBusSessionPlanApplier extends SessionPlanApplier {
     }
 
     async apply(input: SessionPlanInput): Promise<void> {
-        const command = new ApplySessionPlanCommand(input.userId, input.sessionId, input.sets)
+        const command = new ApplySessionPlanCommand(input.userId, input.sessionId, input.sets, input.addedExercises)
 
         await this.commandBus.execute(command)
     }

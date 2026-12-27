@@ -77,6 +77,13 @@ export interface ExercisePlanContext {
     history: ExerciseHistoryContext[]
 }
 
+/** An exercise of the session that is not being programmed this time. */
+export interface SessionExerciseRef {
+    entryId: string
+    exerciseId: string
+    name: string
+}
+
 /** Where the session sits in the training block it was generated from. */
 export interface TrainingBlockContext {
     name: string
@@ -115,6 +122,8 @@ export interface SessionPlanContext {
     /** One entry per muscle these exercises train. */
     muscleVolume: MuscleVolumeContext[]
     exercises: ExercisePlanContext[]
+    /** The rest of the session when the context was narrowed to one entry; empty otherwise. */
+    otherExercises: SessionExerciseRef[]
 }
 
 export abstract class SessionPlanContextReader {

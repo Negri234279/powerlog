@@ -142,8 +142,13 @@ export function AiDraftDetail({ draftId }: { draftId: string }) {
     })
 
     const nameById = new Map((exercises.data ?? []).map((exercise) => [exercise.id, exercise.name]))
+    // Once accepted they are in the session under these same ids.
+    const added = plan?.addedExercises ?? []
     const entryNames = new Map(
-        (session.data?.entries ?? []).map((entry) => [entry.id, nameById.get(entry.exerciseId) ?? '']),
+        [
+            ...added.map(({ entryId, exerciseId }) => ({ id: entryId, exerciseId })),
+            ...(session.data?.entries ?? []),
+        ].map((entry) => [entry.id, nameById.get(entry.exerciseId) ?? '']),
     )
 
     return (
@@ -258,6 +263,7 @@ export function AiDraftDetail({ draftId }: { draftId: string }) {
                                         plan!.sets,
                                         (session.data?.entries ?? []).map((entry) => entry.id),
                                         entryNames,
+                                        added.map(({ entryId }) => entryId),
                                     )}
                                     units={units}
                                 />

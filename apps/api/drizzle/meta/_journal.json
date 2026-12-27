@@ -519,6 +519,13 @@
       "when": 1798407993987,
       "tag": "0073_mesocycle_prompt_version",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1798409030439,
+      "tag": "0074_plan_added_exercises",
+      "breakpoints": true
     }
   ]
 }

@@ -213,7 +213,7 @@ describe('AI session plan â€” a coach programming for an athlete', () => {
         )
 
         const queued = await gql(
-            `mutation { generateSessionPlanDraft(input: { sessionId: "${sessionId}" }) { id status } }`,
+            `mutation { generateSessionPlanDraft(input: { sessionId: "${sessionId}", extraInfo: "easy on the shoulder" }) { id status } }`,
             coachAccess,
         )
         expect(queued.body.errors).toBeUndefined()
@@ -292,5 +292,61 @@ describe('AI session plan â€” a coach programming for an athlete', () => {
         expect(res.body.errors[0].extensions.code).toBe('SESSION_NOT_PROGRAMMABLE')
         // Nothing was ever sent to the provider.
         expect(openai.completeCalls).toHaveLength(0)
+    })
+})
+
+describe('AI session plan: an athlete asking for exercises', () => {
+    it('fills an empty session from the catalog once the plan is accepted', async () => {
+        const athlete = await register('solo@example.com')
+        await withAiConfigured(athlete, 'athlete-pro')
+        const created = await gql(`mutation { createWorkoutSession { id } }`, athlete.access)
+        const sessionId: string = created.body.data.createWorkoutSession.id
+        openai.willAnswer(
+            JSON.stringify({
+                rationale: 'One lift, as asked.',
+                exercises: [],
+                added: [{ slug: 'lateral-raise', sets: [{ weightKg: 10, reps: 12, rpe: 8, rir: null, note: null }] }],
+            }),
+        )
+
+        const queued = await gql(
+            `mutation { generateSessionPlanDraft(input: { sessionId: "${sessionId}", extraInfo: "elevaciones laterales con 10 kg" }) { id } }`,
+            athlete.access,
+        )
+        expect(queued.body.errors).toBeUndefined()
+        const generation = await settleGeneration(gql, athlete.access, queued.body.data.generateSessionPlanDraft.id)
+        expect(generation.status).toBe('succeeded')
+
+        const entriesOf = async () => {
+            const session = await gql(
+                `query { workoutSession(id: "${sessionId}") { entries { id exerciseId sets { plannedWeightKg { min } plannedReps { min } } } } }`,
+                athlete.access,
+            )
+
+            return session.body.data.workoutSession.entries
+        }
+        // A proposal is only that: the session is still empty.
+        expect(await entriesOf()).toEqual([])
+
+        const draft = await gql(
+            `query { sessionPlanDraft(sessionId: "${sessionId}") { addedExercises { entryId exerciseId } } }`,
+            athlete.access,
+        )
+        const [added] = draft.body.data.sessionPlanDraft.addedExercises
+        const catalog = await pool.query('SELECT slug FROM exercises WHERE id = $1', [added.exerciseId])
+        expect(catalog.rows).toEqual([{ slug: 'lateral-raise' }])
+
+        const accepted = await gql(
+            `mutation { acceptPlanDraft(draftId: "${generation.draftId}") { status } }`,
+            athlete.access,
+        )
+        expect(accepted.body.errors).toBeUndefined()
+        expect(await entriesOf()).toEqual([
+            {
+                id: added.entryId,
+                exerciseId: added.exerciseId,
+                sets: [{ plannedWeightKg: { min: 10 }, plannedReps: { min: 12 } }],
+            },
+        ])
     })
 })

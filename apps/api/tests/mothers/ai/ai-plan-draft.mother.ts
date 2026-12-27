@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { AiPlanDraftAggregate, type PlanDraftSet } from '../../../src/modules/ai/domain/entities/ai-plan-draft.entity'
 import { AiProviderVO } from '../../../src/modules/ai/domain/value-objects/ai-provider.vo'
+import type { AddedExercise } from '../../../src/shared/contracts/session-plan-applier'
 import type { AiProvider } from '../../../src/shared/ai-provider'
 
 const DEFAULT_USER_ID = '11111111-1111-4111-8111-111111111111'
@@ -28,6 +29,7 @@ interface DraftOverrides {
     provider?: AiProvider
     model?: string
     sets?: PlanDraftSet[]
+    addedExercises?: AddedExercise[]
     /** What the athlete asked for; omit for a draft generated unprompted. */
     request?: string
     requestId?: string
@@ -47,6 +49,7 @@ export const AiPlanDraftMother = {
             provider: AiProviderVO.create(overrides.provider ?? 'openai'),
             model: overrides.model ?? 'gpt-5',
             sets: overrides.sets ?? [planDraftSet()],
+            addedExercises: overrides.addedExercises,
             rationale: 'Held the top set and added a back-off.',
             rationaleId: overrides.rationaleId ?? 'message-1',
             promptVersion: overrides.promptVersion ?? null,

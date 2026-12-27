@@ -1,3 +1,4 @@
+import type { AthleteStrength, CatalogExercise } from '../../../../shared/contracts/mesocycle-design-context'
 import type {
     ExercisePlanContext,
     MuscleVolumeContext,
@@ -20,6 +21,13 @@ export interface ExerciseExpectation {
     technique?: 'required' | 'forbidden'
 }
 
+/** The exercises the athlete asked to add. Absent = none, and adding any is a mistake. */
+export interface AdditionExpectation {
+    count: { min: number; max: number }
+    /** Every added exercise must be one of these. */
+    fits: (exercise: CatalogExercise) => boolean
+}
+
 /** One invented athlete on one day. */
 export interface SessionCase extends EvalCase {
     context: SessionPlanContext
@@ -27,9 +35,12 @@ export interface SessionCase extends EvalCase {
     /** By exercise name. */
     expect: Record<string, ExerciseExpectation>
     maxTotalSets?: number
+    added?: AdditionExpectation
+    /** Marks on lifts the session doesn't have. */
+    strength?: AthleteStrength[]
 }
 
-const TODAY = new Date('2026-06-15T09:00:00.000Z')
+export const TODAY = new Date('2026-06-15T09:00:00.000Z')
 const DAY_MS = 86_400_000
 
 type Lifted = Partial<PerformedSetContext> & { weightKg: number; reps: number }
@@ -128,6 +139,7 @@ function session(
         block: known.block ?? null,
         muscleVolume: known.muscleVolume ?? [],
         exercises,
+        otherExercises: [],
     }
 }
 
@@ -146,7 +158,48 @@ const volume = (muscle: string, last7Days: number, usualPerWeek: number): Muscle
     usualPerWeek,
 })
 
+const lift = (slug: string, e1rmKg: number): AthleteStrength => ({
+    slug,
+    e1rmKg,
+    lastTrainedAt: new Date(TODAY.getTime() - 5 * DAY_MS),
+})
+
+const chestDay = () =>
+    session([
+        exercise('Bench Press', [past(4, times(4, done(90, 6, 8)))]),
+        exercise('Cable Fly', [past(4, times(3, done(17.5, 12, 8)))]),
+    ])
+
 export const SESSION_CASES: readonly SessionCase[] = [
+    {
+        name: 'pide-laterales-libres',
+        why: 'Pide un ejercicio concreto que no está en la sesión: con mancuernas, no en polea ni en máquina.',
+        context: chestDay(),
+        extraInfo: 'En esta sesión de pecho incluye unas elevaciones laterales libres',
+        expect: { 'Bench Press': { topKg: { min: 87.5, max: 95 } } },
+        strength: [lift('lateral-raise', 16)],
+        added: {
+            count: { min: 1, max: 1 },
+            fits: ({ slug, equipment }) => slug.endsWith('lateral-raise') && equipment === 'dumbbell',
+        },
+    },
+    {
+        name: 'pide-dos-de-hombro',
+        why: 'Pide un número y un músculo: ni uno más ni de otra cosa.',
+        context: chestDay(),
+        extraInfo: 'Añade 2 ejercicios de hombro',
+        expect: {},
+        added: { count: { min: 2, max: 2 }, fits: ({ primaryMuscle }) => primaryMuscle === 'shoulders' },
+    },
+    {
+        name: 'sesion-vacia-de-hombro',
+        why: 'La sesión está vacía: hay que construirla entera a partir de la petición.',
+        context: session([]),
+        extraInfo: 'Genera un entrenamiento de hombro',
+        expect: {},
+        strength: [lift('overhead-press', 65)],
+        added: { count: { min: 4, max: 6 }, fits: ({ primaryMuscle }) => primaryMuscle === 'shoulders' },
+    },
     {
         name: 'progreso-estable',
         why: 'Sube poco a poco y sin llegar al límite: toca un paso pequeño, no uno grande.',

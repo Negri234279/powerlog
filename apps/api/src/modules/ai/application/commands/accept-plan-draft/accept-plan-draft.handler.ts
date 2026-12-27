@@ -38,6 +38,7 @@ export class AcceptPlanDraftHandler implements ICommandHandler<AcceptPlanDraftCo
         await this.applier.apply({
             userId: draft.userId,
             sessionId: draft.sessionId,
+            addedExercises: [...draft.addedExercises],
             sets: draft.sets.map((set) => ({ ...set })),
         })
 

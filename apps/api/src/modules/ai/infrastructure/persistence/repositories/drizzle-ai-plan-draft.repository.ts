@@ -53,6 +53,7 @@ export class DrizzleAiPlanDraftRepository extends AiPlanDraftRepository {
                     set: {
                         status: row.status,
                         model: row.model,
+                        addedExercises: row.addedExercises,
                         promptVersion: row.promptVersion,
                         updatedAt: row.updatedAt,
                     },

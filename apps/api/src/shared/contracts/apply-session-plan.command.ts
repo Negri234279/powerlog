@@ -1,4 +1,4 @@
-import type { PrescribedSet } from './session-plan-applier'
+import type { AddedExercise, PrescribedSet } from './session-plan-applier'
 
 /**
  * Synchronous request (CommandBus) to write an accepted plan's targets onto a
@@ -12,5 +12,6 @@ export class ApplySessionPlanCommand {
         public readonly userId: string,
         public readonly sessionId: string,
         public readonly sets: readonly PrescribedSet[],
+        public readonly addedExercises: readonly AddedExercise[] = [],
     ) {}
 }

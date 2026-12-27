@@ -789,6 +789,10 @@ thinking, uno moderno con effort activo, y coste/latencia por tarea medidos.
 - **RAG sobre literatura de entrenamiento.** Suena bien y casi nunca supera a
   meter las reglas en el system prompt, que además es cacheable y auditable.
   Reconsiderar solo si el validador de IA.2 se vuelve inmanejable.
+- **Base vectorial, MCP o agente para buscar ejercicios.** El catálogo entero
+  (274 ejercicios, ~7k tokens) va en el prompt, con caché, cuando el atleta escribe
+  algo; el modelo elige por slug y la app rechaza lo que no exista. Reconsiderar si
+  el catálogo pasa de unos miles de ejercicios.
 - **Feedback explícito del atleta sobre el draft** (pulgar arriba/abajo, "esto no
   me sirve porque..."). Sería la mejor señal de calidad de todas, mejor que las
   proxies de IA.1, pero es UI y producto, no IA.

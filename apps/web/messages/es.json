@@ -1549,11 +1549,15 @@
         "discard": "Descartar",
         "refine": "Enviar",
         "refining": "Pensando…",
-        "refinePlaceholder": "Menos volumen, he dormido mal…",
+        "refinePlaceholder": "Menos volumen, añade elevaciones laterales…",
         "refineAria": "Pedir un cambio en el plan",
         "extraInfo": "Información extra (opcional)",
-        "extraInfoHint": "Lo que el modelo deba saber. Manda sobre lo que sugiere tu historial.",
-        "extraInfoPlaceholder": "El hombro está tocado, press suave…",
+        "extraInfoHint": "Lo que el modelo deba saber, o ejercicios que quieras añadir. Manda sobre lo que sugiere tu historial.",
+        "extraInfoPlaceholder": "Añade 2 ejercicios de hombro, press suave…",
+        "added": "Nuevo",
+        "emptyBody": "Di qué quieres entrenar y tu proveedor de IA monta la sesión con ejercicios del catálogo, según tu fuerza reciente.",
+        "emptyRequest": "Qué quieres entrenar",
+        "emptyPlaceholder": "Un entrenamiento de hombro con mancuernas…",
         "orOneExercise": "O programa un solo ejercicio"
     },
     "aiMesocycle": {

@@ -1,4 +1,5 @@
 import type { ExercisePlanContext } from '../../../../shared/contracts/session-plan-context'
+import type { ParsedAddition } from '../../application/services/plan-response.parser'
 import type { PlanDraftSet } from '../../domain/entities/ai-plan-draft.entity'
 import { type Check, type Dimension, type PlanScore, totalUp } from '../shared/score'
 import type { SessionCase } from './session-cases'
@@ -165,11 +166,45 @@ function scoreExercise(exercise: ExercisePlanContext, sets: PlanDraftSet[], test
     return checks
 }
 
+function scoreAdditions({ added: expected, strength = [] }: SessionCase, added: readonly ParsedAddition[]): Check[] {
+    const names = added.map(({ exercise }) => exercise.slug).join(', ') || 'nada'
+    const { min, max } = expected?.count ?? { min: 0, max: 0 }
+    const counted = added.length >= min && added.length <= max
+    const check = (rule: string, ok: boolean, detail: string): Check => ({
+        dimension: 'fit',
+        rule,
+        ok,
+        detail: ok ? null : detail,
+    })
+    const checks = [check('added_count', counted, `añade ${names}; se esperaban ${min}-${max}`)]
+    if (!expected) return checks
+
+    // With a mark on record the app fills the load in; with none, any weight is made up.
+    const known = new Set(strength.map(({ slug }) => slug))
+    const invented = added.filter(
+        ({ exercise, sets }) => !known.has(exercise.slug) && sets.some((set) => (set.plannedWeightKg ?? 0) > 0),
+    )
+
+    return [
+        ...checks,
+        check(
+            'added_fit',
+            added.every(({ exercise }) => expected.fits(exercise)),
+            `añade ${names}`,
+        ),
+        check('invented_load', invented.length === 0, 'pone kilos a un ejercicio sin historial'),
+    ]
+}
+
 /**
  * Scores a session plan by rules a coach would not argue with. It catches bad
  * plans; it cannot tell a good one from a great one — that takes people.
  */
-export function scoreSessionPlan(testCase: SessionCase, sets: readonly PlanDraftSet[]): PlanScore {
+export function scoreSessionPlan(
+    testCase: SessionCase,
+    sets: readonly PlanDraftSet[],
+    added: readonly ParsedAddition[] = [],
+): PlanScore {
     const checks = testCase.context.exercises.flatMap((exercise) =>
         scoreExercise(
             exercise,
@@ -177,6 +212,7 @@ export function scoreSessionPlan(testCase: SessionCase, sets: readonly PlanDraft
             testCase,
         ),
     )
+    if (testCase.extraInfo !== null) checks.push(...scoreAdditions(testCase, added))
     if (testCase.maxTotalSets !== undefined) {
         const ok = sets.length <= testCase.maxTotalSets
         checks.push({

@@ -1549,11 +1549,15 @@
         "discard": "Discard",
         "refine": "Send",
         "refining": "Thinking…",
-        "refinePlaceholder": "Less volume, I slept badly…",
+        "refinePlaceholder": "Less volume, add lateral raises…",
         "refineAria": "Ask for a change to the plan",
         "extraInfo": "Extra info (optional)",
-        "extraInfoHint": "Anything the model should know. It outranks what your history suggests.",
-        "extraInfoPlaceholder": "Shoulder is sore, keep pressing light…",
+        "extraInfoHint": "Anything the model should know, or exercises you want to add. It outranks what your history suggests.",
+        "extraInfoPlaceholder": "Add 2 shoulder exercises, keep pressing light…",
+        "added": "New",
+        "emptyBody": "Say what you want to train and your AI provider builds the session from the exercise catalog, based on your recent strength.",
+        "emptyRequest": "What do you want to train",
+        "emptyPlaceholder": "A shoulder workout with dumbbells…",
         "orOneExercise": "Or program just one exercise"
     },
     "aiMesocycle": {

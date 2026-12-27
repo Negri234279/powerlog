@@ -5,6 +5,7 @@ import type {
     ExerciseHistoryContext,
     ExercisePlanContext,
     MuscleVolumeContext,
+    SessionExerciseRef,
     SessionPlanContext,
     TrainingBlockContext,
 } from '../../../../../shared/contracts/session-plan-context'
@@ -70,7 +71,24 @@ export class GetSessionPlanContextHandler implements IQueryHandler<
             block: await this.blockOf(session),
             muscleVolume: await this.volumeFor(session, exercises),
             exercises,
+            otherExercises: await this.othersIn(session, entries),
         }
+    }
+
+    /** What else the session holds, so nothing in it is proposed as new. */
+    private async othersIn(
+        session: WorkoutSessionAggregate,
+        programmed: readonly ExerciseEntryEntity[],
+    ): Promise<SessionExerciseRef[]> {
+        const rest = session.entries.filter((entry) => !programmed.includes(entry))
+
+        return Promise.all(
+            rest.map(async ({ id, exerciseId }) => ({
+                entryId: id,
+                exerciseId,
+                name: (await this.exercises.findById(exerciseId))?.name ?? 'Unknown exercise',
+            })),
+        )
     }
 
     /** The week of the block this session was generated from, if it still exists. */

@@ -8,7 +8,8 @@ import {
     type MesocycleProgression,
 } from '../../domain/entities/ai-mesocycle-draft.entity'
 import { expandMicrocycles } from '../../domain/mesocycle-expander'
-import { CATALOG, MESOCYCLE_CASES } from './mesocycle-cases'
+import { CATALOG } from '../shared/catalog'
+import { MESOCYCLE_CASES } from './mesocycle-cases'
 import { scoreMesocycle } from './score-mesocycle'
 
 const bySlug = new Map(CATALOG.map((exercise) => [exercise.slug, exercise]))

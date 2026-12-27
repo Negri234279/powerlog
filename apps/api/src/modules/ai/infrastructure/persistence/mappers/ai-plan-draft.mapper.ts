@@ -30,6 +30,7 @@ export const AiPlanDraftMapper = {
                     technique: set.technique,
                 }),
             ),
+            addedExercises: draft.addedExercises,
             messages: messages.map((message) =>
                 AiPlanMessageEntity.create({
                     id: message.id,
@@ -54,6 +55,7 @@ export const AiPlanDraftMapper = {
             provider: draft.provider.value,
             model: draft.model,
             status: draft.status.value,
+            addedExercises: [...draft.addedExercises],
             parentDraftId: draft.parentDraftId,
             promptVersion: draft.promptVersion,
             createdAt: draft.createdAt,

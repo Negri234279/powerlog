@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-
 import type {
     AthleteStrength,
     CatalogExercise,
@@ -8,6 +5,7 @@ import type {
 } from '../../../../shared/contracts/mesocycle-design-context'
 import type { MuscleVolumeContext } from '../../../../shared/contracts/session-plan-context'
 import type { MesocycleDesignRequest } from '../../application/services/mesocycle-prompt.service'
+import { CATALOG } from '../shared/catalog'
 import type { EvalCase } from '../shared/suite'
 
 /** What a coach would insist on for one block. Absent = no opinion. */
@@ -42,16 +40,6 @@ export interface MesocycleCase extends EvalCase {
 
 const TODAY = new Date('2026-06-15T09:00:00.000Z')
 const DAY_MS = 86_400_000
-
-/** The app's seeded catalog, `slug | name | category | equipment | muscle`. */
-export const CATALOG: CatalogExercise[] = readFileSync(join(__dirname, 'catalog.txt'), 'utf8')
-    .trim()
-    .split('\n')
-    .map((line) => {
-        const [slug = '', name = '', category = '', equipment = '', primaryMuscle = ''] = line.split(' | ')
-
-        return { exerciseId: slug, slug, name, category, equipment, primaryMuscle }
-    })
 
 const lift = (slug: string, e1rmKg: number, daysAgo = 4): AthleteStrength => ({
     slug,
