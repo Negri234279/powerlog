@@ -6,7 +6,8 @@ import { type SubmitEvent, useState } from 'react'
 
 import { usePlanSessionFromTemplate, usePlanWorkoutSession } from '@/lib/graphql/hooks/use-athlete'
 import { useErrorMessage } from '@/lib/graphql/use-error-message'
-import { isoAtNoon, todayLocalIso } from '@/lib/format-date'
+import { isoAtNoon } from '@/lib/format-date'
+import { useDateFromToday } from '@/lib/hooks/use-today'
 import { type SelectedTemplate, TemplateBrowseModal, TemplateCombobox } from '@/components/workouts/template-select'
 import { FormError } from '@/components/ui/form-error'
 import { Field, Input, Textarea } from '@/components/ui/field'
@@ -26,7 +27,7 @@ export function PlanSessionForm({ athleteId, analyticsId }: { athleteId: string;
     const plan = usePlanWorkoutSession()
     const planFromTemplate = usePlanSessionFromTemplate()
 
-    const [date, setDate] = useState(todayLocalIso())
+    const { date, setDate } = useDateFromToday()
     const [notes, setNotes] = useState('')
     const [template, setTemplate] = useState<SelectedTemplate | null>(null)
     const [browsing, setBrowsing] = useState(false)

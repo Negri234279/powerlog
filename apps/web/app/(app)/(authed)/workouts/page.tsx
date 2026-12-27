@@ -21,6 +21,7 @@ import {
 } from '@/lib/graphql/hooks/use-workouts'
 import { useCreateSessionFromTemplate } from '@/lib/graphql/hooks/use-workout-templates'
 import { formatSessionDate, todayLocalIso } from '@/lib/format-date'
+import { useDateFromToday } from '@/lib/hooks/use-today'
 import { backParam } from '@/lib/workouts/back-param'
 import { formatRange, groupByWeek } from '@/lib/workouts/period'
 import { useHistoryFilters } from '@/lib/workouts/use-history-filters'
@@ -254,7 +255,7 @@ export default function WorkoutsPage() {
     // Kept alongside the message so a plan refusal can render an upgrade CTA instead.
     const [createRawError, setCreateRawError] = useState<unknown>(null)
     const [creating, setCreating] = useState(false)
-    const [date, setDate] = useState(todayLocalIso)
+    const { date, setDate, reset: resetDate } = useDateFromToday()
     const [notes, setNotes] = useState('')
     const [template, setTemplate] = useState<SelectedTemplate | null>(null)
     const [browseOpen, setBrowseOpen] = useState(false)
@@ -361,7 +362,11 @@ export default function WorkoutsPage() {
                     <TrackedButton
                         analyticsId="session-create-open"
                         type="button"
-                        onClick={() => setCreating((open) => !open)}
+                        onClick={() => {
+                            // A day picked in an earlier, abandoned form is not this one's.
+                            resetDate()
+                            setCreating((open) => !open)
+                        }}
                         className="group inline-flex items-center gap-2 rounded-full bg-ember-gradient px-5 py-2.5 text-sm font-medium text-bg glow-ember transition-transform duration-300 ease-spring hover:scale-[1.02] active:scale-[0.98]"
                     >
                         <Plus className="size-4" />

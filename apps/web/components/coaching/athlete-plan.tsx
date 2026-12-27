@@ -6,7 +6,7 @@ import { type SubmitEvent, useState } from 'react'
 import { useAssignMesocycle, useAthleteMesocycles } from '@/lib/graphql/hooks/use-athlete'
 import { useMesocycles } from '@/lib/graphql/hooks/use-mesocycles'
 import { useErrorMessage } from '@/lib/graphql/use-error-message'
-import { todayLocalIso } from '@/lib/format-date'
+import { useDateFromToday } from '@/lib/hooks/use-today'
 import { PlanSessionForm } from '@/components/coaching/plan-session-form'
 import { FormError } from '@/components/ui/form-error'
 import { Field, Input, Select } from '@/components/ui/field'
@@ -113,7 +113,7 @@ function AssignBlockForm({ athleteId }: { athleteId: string }) {
     const assign = useAssignMesocycle()
 
     const [mesocycleId, setMesocycleId] = useState('')
-    const [startDate, setStartDate] = useState(todayLocalIso())
+    const { date: startDate, setDate: setStartDate } = useDateFromToday()
     const [error, setError] = useState<string | null>(null)
     const [assigned, setAssigned] = useState<string | null>(null)
 
