@@ -40,6 +40,7 @@ import { TrackedButton } from '@/components/ui/tracked'
 import { ExercisePicker } from './exercise-picker'
 import { MesocycleAiPanel } from './mesocycle-ai-panel'
 import { MesocycleWeekAiPanel } from './mesocycle-week-ai'
+import { newKey } from './template-draft'
 
 type IntensityKind = 'none' | 'rpe' | 'rir'
 
@@ -70,10 +71,6 @@ interface DraftWeek {
     key: string
     label: string
     days: DraftDay[]
-}
-
-function newKey(): string {
-    return crypto.randomUUID()
 }
 
 function emptySet(): DraftSet {
