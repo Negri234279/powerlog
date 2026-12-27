@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql'
-import { sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres'
 import { migrate } from 'drizzle-orm/node-postgres/migrator'
 import { Pool } from 'pg'
@@ -89,6 +89,30 @@ describe('Exercise session history (integration)', () => {
                 notes: 'backoff',
                 technique: null,
             },
+        ])
+    })
+
+    it('reads a blank weight as no added load on a bodyweight lift, and as nothing done elsewhere', async () => {
+        const userA = randomUUID()
+        const byEquipment = async (equipment: 'bodyweight' | 'barbell') =>
+            (await db.select().from(schema.exercises).where(eq(schema.exercises.equipment, equipment)).limit(1))[0]!.id
+        const marks = []
+        for (const equipment of ['bodyweight', 'barbell'] as const) {
+            const exerciseId = await byEquipment(equipment)
+            const session = WorkoutSessionMother.withTree(exerciseId, { userId: userA })
+            const entry = session.entries[0]!
+            for (const set of entry.sets) session.updateSet(entry.id, set.id, { weight: null }, new Date())
+            await sessions.save(session)
+            const [row] = await history.forExercise({ userId: userA, exerciseId, limit: 3 })
+            marks.push(row?.sets.map(({ weightKg, reps }) => [weightKg, reps]))
+        }
+
+        expect(marks).toEqual([
+            [
+                [0, 5],
+                [0, 8],
+            ],
+            undefined,
         ])
     })
 

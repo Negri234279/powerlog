@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { and, eq, gte, isNotNull, lt, sql } from 'drizzle-orm'
+import { and, eq, gte, lt, sql } from 'drizzle-orm'
 
 import { type Database, DRIZZLE } from '../../../../../database/database.module'
 import { MuscleVolumeReadModel, type MuscleVolumeRow } from '../../../application/ports/muscle-volume.read-model'
@@ -7,6 +7,7 @@ import { exercises } from '../schema/exercises.schema'
 import { workoutExerciseEntries } from '../schema/workout-exercise-entries.schema'
 import { workoutSessions } from '../schema/workout-sessions.schema'
 import { workoutSets } from '../schema/workout-sets.schema'
+import { isPerformedSet } from './performed-set'
 
 const WEEK_MS = 7 * 86_400_000
 const USUAL_WEEKS = 4
@@ -38,8 +39,7 @@ export class DrizzleMuscleVolumeReadModel extends MuscleVolumeReadModel {
                     eq(workoutSessions.status, 'completed'),
                     gte(workoutSessions.performedAt, since),
                     lt(workoutSessions.performedAt, before),
-                    isNotNull(workoutSets.weightKg),
-                    isNotNull(workoutSets.reps),
+                    isPerformedSet,
                 ),
             )
             .groupBy(exercises.primaryMuscle)
