@@ -60,6 +60,8 @@ export const aiMesocycleDrafts = pgTable(
         // The proposed name and week. `goal`, `weeks` and `training_days` stay
         // columns because they are the athlete's request, not the model's answer.
         content: jsonb('content').$type<MesocycleDraftProposal>().notNull(),
+        // Which instructions produced it; null on drafts older than the column.
+        promptVersion: integer('prompt_version'),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
         updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
     },

@@ -43,8 +43,16 @@ describe('AcceptMesocycleDraftHandler', () => {
     it('counts the refinement rounds the thread went through', async () => {
         const draft = AiMesocycleDraftMother.open()
         // Two revisions → two extra assistant rationales → two refinement rounds.
-        draft.revise(mesocycleDraftProposal(), { rationaleId: 'r-1', rationale: 'More volume.' }, new Date())
-        draft.revise(mesocycleDraftProposal(), { rationaleId: 'r-2', rationale: 'Added a back-off.' }, new Date())
+        draft.revise(
+            mesocycleDraftProposal(),
+            { rationaleId: 'r-1', rationale: 'More volume.', promptVersion: 2 },
+            new Date(),
+        )
+        draft.revise(
+            mesocycleDraftProposal(),
+            { rationaleId: 'r-2', rationale: 'Added a back-off.', promptVersion: 2 },
+            new Date(),
+        )
         drafts.seed(draft)
         const command = new AcceptMesocycleDraftCommand(USER_ID, 'draft-1')
 

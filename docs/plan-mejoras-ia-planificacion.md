@@ -23,7 +23,7 @@
 | IA.6      | ⛔     | Contexto. Hecho en **sesiones** (bloque, volumen por músculo, tendencia, días sin entrenar y series falladas) y en **mesociclo** (fuerza reciente y volumen por músculo). **Bloqueado** el perfil (equipamiento/nivel/lesiones) por las decisiones abiertas. |
 | IA.7      | ✅     | Progresión multi‑semana + expansión en backend. **Mesociclo** (backend + cliente web).             |
 | IA.8      | 🟡     | **Parte 1 (modelo por tarea) hecha, ambos.** Parte 2 (capacidades/`thinking` vía Models API) pendiente — riesgo SDK. |
-| golden‑set| ✅     | `ai:eval` + colector determinista testeado. Comparadores con nota: `ai:eval:sessions` y `ai:eval:mesocycles`.                                    |
+| golden‑set| ✅     | Sustituido por dos comparadores con nota: `ai:eval:sessions` y `ai:eval:mesocycles` (ver `__eval__/README.md`). Lo que abajo se dice de `ai:eval`, `collect-violations` y `__fixtures__/golden/` es histórico.                                    |
 
 **Qué toca cada cosa — mesociclo vs sesión.** Las mejoras de *infraestructura*
 llegaron a ambos; las de *calidad de contenido* se concentraron en el mesociclo:

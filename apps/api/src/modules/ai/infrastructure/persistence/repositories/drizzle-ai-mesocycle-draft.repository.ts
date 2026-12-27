@@ -53,7 +53,13 @@ export class DrizzleAiMesocycleDraftRepository extends AiMesocycleDraftRepositor
                 .values(row)
                 .onConflictDoUpdate({
                     target: aiMesocycleDrafts.id,
-                    set: { status: row.status, model: row.model, content: row.content, updatedAt: row.updatedAt },
+                    set: {
+                        status: row.status,
+                        model: row.model,
+                        content: row.content,
+                        promptVersion: row.promptVersion,
+                        updatedAt: row.updatedAt,
+                    },
                 })
 
             const messages = AiMesocycleDraftMapper.messagesToPersistence(draft)

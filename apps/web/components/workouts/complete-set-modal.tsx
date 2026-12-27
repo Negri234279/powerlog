@@ -6,7 +6,7 @@ import { type SubmitEvent, useId, useState } from 'react'
 import { cn } from '@/lib/cn'
 import { useErrorMessage } from '@/lib/graphql/use-error-message'
 import { type WorkoutSetData, useCompleteSet } from '@/lib/graphql/hooks/use-workouts'
-import { formatRange, formatWeightRange, rangeMin } from '@/lib/range'
+import { formatPlannedWork, formatRange, rangeMin } from '@/lib/range'
 import { kgTo, type Units } from '@/lib/units'
 import { type PlannedField, scalarErrorKey, validateScalar } from '@/lib/workouts/planned-validation'
 import {
@@ -198,8 +198,7 @@ export function CompleteSetModal({
 
             {planned ? (
                 <p className="mt-1 font-mono text-sm tabular-nums text-text-dim">
-                    {t('planPrefix')} {formatWeightRange(set.plannedWeightKg, units, '—')} {units} ×{' '}
-                    {formatRange(set.plannedReps, { empty: '—' })}
+                    {t('planPrefix')} {formatPlannedWork(set.plannedWeightKg, set.plannedReps, units)}
                     {set.plannedRpe ? ` @${formatRange(set.plannedRpe)}` : ''}
                     {set.plannedRir ? ` · ${formatRange(set.plannedRir)} RIR` : ''}
                 </p>

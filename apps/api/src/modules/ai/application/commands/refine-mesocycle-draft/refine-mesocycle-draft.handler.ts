@@ -7,7 +7,7 @@ import { AiMesocycleDraftRepository } from '../../../domain/repositories/ai-meso
 import { Clock } from '../../ports/clock.port'
 import { IdGenerator } from '../../ports/id-generator.port'
 import { MesocycleDesigner } from '../../services/mesocycle-designer.service'
-import { buildMesocycleRefinePrompt } from '../../services/mesocycle-prompt.service'
+import { buildMesocycleRefinePrompt, MESOCYCLE_PROMPT_VERSION } from '../../services/mesocycle-prompt.service'
 import { type AiMesocycleDraftView, toAiMesocycleDraftView } from '../../views/ai-mesocycle-draft.view'
 import { RefineMesocycleDraftCommand } from './refine-mesocycle-draft.command'
 
@@ -62,7 +62,11 @@ export class RefineMesocycleDraftHandler implements ICommandHandler<RefineMesocy
         // Recorded only once the model answered: a failed call leaves no trace of
         // a request that was never acted on.
         draft.addMessage({ id: this.ids.uuid(), role: 'user', content: command.message }, now)
-        draft.revise(designed.proposal, { rationaleId: this.ids.uuid(), rationale: designed.rationale }, now)
+        draft.revise(
+            designed.proposal,
+            { rationaleId: this.ids.uuid(), rationale: designed.rationale, promptVersion: MESOCYCLE_PROMPT_VERSION },
+            now,
+        )
 
         await this.drafts.save(draft)
 

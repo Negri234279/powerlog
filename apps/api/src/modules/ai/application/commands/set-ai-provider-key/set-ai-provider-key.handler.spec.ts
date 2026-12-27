@@ -59,6 +59,8 @@ describe('SetAiProviderKeyHandler', () => {
             provider: 'openai',
             keyLast4: 'cdef',
             model: null,
+            mesocycleModel: null,
+            sessionPlanModel: null,
             enabled: true,
             isDefault: true,
             createdAt: expect.any(Date),

@@ -5,7 +5,7 @@ import { useState } from 'react'
 
 import { useAthleteExerciseSessionHistory } from '@/lib/graphql/hooks/use-athlete'
 import { type ExerciseSessionHistorySet, useExerciseSessionHistory } from '@/lib/graphql/hooks/use-workouts'
-import { formatRange, formatWeightRange } from '@/lib/range'
+import { formatRange, formatWeightRange, formatWork } from '@/lib/range'
 import { kgTo, type Units } from '@/lib/units'
 import { formatPerformedSegments } from '@/lib/workouts/set-technique'
 import { ChevronDown } from '@/components/ui/icons'
@@ -23,7 +23,7 @@ function compactWeight(kg: number, units: Units): string {
 
 /** "102.5kg × 5 @8" / "90kg × 8 · RIR 2" — reps then optional intensity. */
 function formatSet(set: ExerciseSessionHistorySet, units: Units): string {
-    const base = `${compactWeight(set.weightKg, units)} × ${set.reps}`
+    const base = formatWork(set.weightKg, compactWeight(set.weightKg, units), String(set.reps))
     if (set.rpe !== null) return `${base} @${set.rpe}`
     if (set.rir !== null) return `${base} · RIR ${set.rir}`
     return base
@@ -36,9 +36,14 @@ function hasPlanned(set: ExerciseSessionHistorySet): boolean {
 
 /** "100kg × 5" / "50-55kg × 5-8" from the programmed target; a missing side is "—". */
 function formatPlanned(set: ExerciseSessionHistorySet, units: Units): string {
+    // Nothing planned on a set done with no load: it was never going to have a weight.
+    if (!set.plannedWeightKg && set.weightKg === 0 && set.plannedReps)
+        return formatWork(0, '', formatRange(set.plannedReps))
     const weight = set.plannedWeightKg ? `${formatWeightRange(set.plannedWeightKg, units)}${units}` : '—'
     const reps = formatRange(set.plannedReps, { empty: '—' })
-    return `${weight} × ${reps}`
+    return set.plannedReps && set.plannedWeightKg
+        ? formatWork(set.plannedWeightKg, weight, reps)
+        : `${weight} × ${reps}`
 }
 
 /**

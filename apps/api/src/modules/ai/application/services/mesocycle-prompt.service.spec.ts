@@ -1,9 +1,24 @@
+import { createHash } from 'node:crypto'
+
 import { describe, expect, it } from 'vitest'
 
 import { MesocycleDesignContextMother } from '../../../../../tests/mothers/ai/mesocycle-design-context.mother'
-import { buildMesocycleUserPrompt } from './mesocycle-prompt.service'
+import { buildMesocycleUserPrompt, MESOCYCLE_PROMPT_VERSION, MESOCYCLE_SYSTEM_PROMPT } from './mesocycle-prompt.service'
 
 const REQUEST = { weeks: 4, trainingDays: [0, 2], goal: 'strength', prompt: null }
+
+describe('MESOCYCLE_PROMPT_VERSION', () => {
+    it('goes up whenever what the model is told changes', () => {
+        const context = MesocycleDesignContextMother.create({
+            muscleVolume: [{ muscle: 'chest', usualPerWeek: 10, last7Days: 8 }],
+        })
+        const told = MESOCYCLE_SYSTEM_PROMPT + buildMesocycleUserPrompt(context, REQUEST)
+        const fingerprint = createHash('sha256').update(told).digest('hex').slice(0, 12)
+
+        // Failing? The prompt changed: raise the version and paste the new fingerprint.
+        expect({ version: MESOCYCLE_PROMPT_VERSION, fingerprint }).toEqual({ version: 2, fingerprint: 'ed6077635058' })
+    })
+})
 
 describe('buildMesocycleUserPrompt', () => {
     it('says how long ago each lift was trained and what the usual week looks like', () => {

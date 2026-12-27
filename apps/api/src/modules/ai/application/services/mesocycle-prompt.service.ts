@@ -9,6 +9,13 @@ import { MESOCYCLE_DRAFT_LIMITS, type MesocycleDraftProposal } from '../../domai
 import { techniqueRules } from './technique-answer'
 import { SESSION_DURATION, WEEKLY_SETS_PER_MUSCLE } from './programming-rules.config'
 
+/**
+ * Stored with every proposed block, like `SESSION_PLAN_PROMPT_VERSION`. Raise it
+ * whenever the prompt or the data in it changes; a spec fails if you forget.
+ * 1 is what blocks from before this was kept were designed with.
+ */
+export const MESOCYCLE_PROMPT_VERSION = 2
+
 /** The most characters the model's rationale may run to. See the system prompt. */
 export const MAX_RATIONALE_LENGTH = 600
 
