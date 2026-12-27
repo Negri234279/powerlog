@@ -1,3 +1,5 @@
+import type { MuscleVolumeContext } from './session-plan-context'
+
 /**
  * Cross-module read contract: lets the AI module gather everything it needs to
  * design a training block — the exercise catalog it must choose from, and how
@@ -47,6 +49,10 @@ export interface MesocycleDesignContext {
     catalog: CatalogExercise[]
     /** The athlete's strongest recent lifts, newest first. Empty for a beginner. */
     strength: AthleteStrength[]
+    /** Sets on every muscle trained lately. Empty for a beginner. */
+    muscleVolume: MuscleVolumeContext[]
+    /** The day the block is designed: what "lately" is counted from. */
+    today: Date
 }
 
 export abstract class MesocycleDesignContextReader {

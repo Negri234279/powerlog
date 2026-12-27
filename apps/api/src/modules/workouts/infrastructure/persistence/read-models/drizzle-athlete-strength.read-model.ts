@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { and, desc, eq, isNotNull, sql } from 'drizzle-orm'
+import { and, eq, isNotNull, sql } from 'drizzle-orm'
 
 import { type Database, DRIZZLE } from '../../../../../database/database.module'
 import {
@@ -11,6 +11,11 @@ import { workoutExerciseEntries } from '../schema/workout-exercise-entries.schem
 import { workoutSessions } from '../schema/workout-sessions.schema'
 import { workoutSets } from '../schema/workout-sets.schema'
 
+/** How far back from a lift's last session its best mark still counts. */
+const RECENT = sql`interval '8 weeks'`
+/** A session this far above every other one is a typing mistake, not a record. */
+const TYPO_FACTOR = 1.5
+
 @Injectable()
 export class DrizzleAthleteStrengthReadModel extends AthleteStrengthReadModel {
     constructor(@Inject(DRIZZLE) private readonly db: Database) {
@@ -18,19 +23,16 @@ export class DrizzleAthleteStrengthReadModel extends AthleteStrengthReadModel {
     }
 
     async forUser(userId: string, limit: number): Promise<AthleteStrengthRow[]> {
-        // `mapWith` runs the column's own driver mapper over the aggregate: a raw
-        // `max()` comes back from pg as a timestamp string, not a Date.
-        const lastTrainedAt = sql`max(${workoutSessions.performedAt})`.mapWith(workoutSessions.performedAt)
-
-        // Best e1RM ever, but ordered by recency: a lift the athlete has not
-        // touched in a year says less about what they can do next week than one
-        // they trained on Tuesday. GROUP BY the exercise PK lets `slug` come along
-        // by functional dependency.
-        const rows = await this.db
+        const performedAt = workoutSessions.performedAt
+        // `mapWith` runs the column's own driver mapper: a raw `max()` comes back
+        // from pg as a timestamp string, not a Date.
+        const lastSessionAt = sql`max(max(${performedAt})) over (partition by ${exercises.id})`.mapWith(performedAt)
+        const perSession = this.db
             .select({
                 slug: exercises.slug,
-                e1rmKg: sql<number>`max(${workoutSets.e1rmKg})`,
-                lastTrainedAt,
+                performedAt: sql`max(${performedAt})`.mapWith(performedAt).as('session_at'),
+                e1rmKg: sql`max(${workoutSets.e1rmKg})`.mapWith(Number).as('session_e1rm_kg'),
+                lastTrainedAt: lastSessionAt.as('last_trained_at'),
             })
             .from(workoutSets)
             .innerJoin(workoutExerciseEntries, eq(workoutExerciseEntries.id, workoutSets.entryId))
@@ -43,14 +45,30 @@ export class DrizzleAthleteStrengthReadModel extends AthleteStrengthReadModel {
                     isNotNull(workoutSets.e1rmKg),
                 ),
             )
-            .groupBy(exercises.id)
-            .orderBy(desc(lastTrainedAt))
-            .limit(limit)
+            .groupBy(exercises.id, workoutSessions.id)
+            .as('per_session')
 
-        return rows.map((row) => ({
-            slug: row.slug,
-            e1rmKg: Number(row.e1rmKg),
-            lastTrainedAt: row.lastTrainedAt,
-        }))
+        const rows = await this.db
+            .select()
+            .from(perSession)
+            .where(sql`${perSession.performedAt} >= ${perSession.lastTrainedAt} - ${RECENT}`)
+
+        const lifts = new Map<string, { lastTrainedAt: Date; marks: number[] }>()
+        for (const { slug, lastTrainedAt, e1rmKg } of rows) {
+            const lift = lifts.get(slug) ?? { lastTrainedAt, marks: [] }
+            lift.marks.push(e1rmKg)
+            lifts.set(slug, lift)
+        }
+
+        return [...lifts]
+            .map(([slug, { lastTrainedAt, marks }]) => ({ slug, e1rmKg: bestMark(marks), lastTrainedAt }))
+            .sort((a, b) => b.lastTrainedAt.getTime() - a.lastTrainedAt.getTime())
+            .slice(0, limit)
     }
+}
+
+function bestMark(marks: number[]): number {
+    const [best = 0, second = best] = marks.sort((a, b) => b - a)
+
+    return best > second * TYPO_FACTOR ? second : best
 }

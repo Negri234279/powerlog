@@ -3,6 +3,8 @@ import type {
     CatalogExercise,
     MesocycleDesignContext,
 } from '../../../../shared/contracts/mesocycle-design-context'
+import type { MuscleVolumeContext } from '../../../../shared/contracts/session-plan-context'
+import { MAX_ADDED_SETS } from '../../domain/mesocycle-expander'
 import { MESOCYCLE_DRAFT_LIMITS, type MesocycleDraftProposal } from '../../domain/entities/ai-mesocycle-draft.entity'
 import { techniqueRules } from './technique-answer'
 import { SESSION_DURATION, WEEKLY_SETS_PER_MUSCLE } from './programming-rules.config'
@@ -20,6 +22,8 @@ export interface MesocycleDesignRequest {
     prompt: string | null
 }
 
+const DAY_MS = 86_400_000
+
 const { exercisesPerDay, setsPerExercise } = MESOCYCLE_DRAFT_LIMITS
 // The same numbers the validator enforces, so the prompt asks for what the rules
 // will accept (IA.2). `general` is the widest sensible floor; the ceiling is shared.
@@ -36,13 +40,22 @@ const MAX_SESSION_MINUTES = Math.round(SESSION_DURATION.maxSessionSeconds / 60)
  */
 export const MESOCYCLE_SYSTEM_PROMPT = `You are a strength coach designing one training week for an athlete. That week is the template for a multi-week block: it will be repeated for every week of the block, and the athlete adjusts the progression themselves afterwards.
 
-You are given the exercise catalog you may choose from, the athlete's estimated one-rep max on the lifts they have trained (context for which exercises and how much volume to choose — not something to multiply), and the parameters of the block. Design a sensible, balanced week: cover the movement patterns the goal calls for, order each day so the heaviest compound comes first, and keep the weekly volume something a human can recover from.
+You are given the exercise catalog you may choose from, the athlete's estimated one-rep max on the lifts they have trained (context for which exercises to choose — not something to multiply), how many sets a week they have been doing on each muscle, and the parameters of the block. Design a sensible, balanced week: cover the movement patterns the goal calls for, order each day so the heaviest compound comes first, and keep the weekly volume something a human can recover from.
 
 Loads:
 - Do NOT prescribe weights. For each set give the target reps and an intensity ("rpe" or "rir"); the system computes the kilograms from the athlete's e1RM. There is no "weightKg" field to fill.
+- Only the lifts with a listed one-rep max get kilograms, so prefer them when they fit the block.
+
+The athlete's usual week — the starting point of the block. A set counts towards the exercise's primary muscle only, the last column of the catalog, so add up your own week the same way:
+- Start each muscle within about 20% of its "usual" weekly sets, or 2 sets either way when the number is small. This wins over the general range below: someone used to 6 sets starts near 6, someone used to 16 starts near 16.
+- Go beyond that only on a muscle the athlete asks to bring up, and then by at most half. Make room for it by holding the rest, not by dropping it.
+- A "last 7 days" far below "usual" is a light week, not a new habit: still start from "usual".
+- A muscle that is not listed is not being trained now: at most 6 sets.
+- Before a competition, volume goes down from the usual week, not up.
+- No recent sets at all, whether a beginner or someone coming back after weeks off: 4-8 sets per muscle, nothing above RPE 7, and no high-intensity techniques.
 
 Volume and balance:
-- Give each muscle you train roughly ${WEEKLY_SETS.min}-${WEEKLY_SETS.max} hard sets across the week. Never pile more than ${WEEKLY_SETS.max} weekly sets on a single muscle.
+- When there is no usual week to start from, give each muscle you train roughly ${WEEKLY_SETS.min}-${WEEKLY_SETS.max} hard sets across the week. Never pile more than ${WEEKLY_SETS.max} weekly sets on a single muscle.
 - Keep weekly pushing volume (chest, shoulders, triceps) and pulling volume (back, lats, biceps) close to each other — within about a 3:2 ratio either way.
 - Lead every day with its heaviest compound movement; never open a day with an arms or core isolation exercise.
 - Keep any single day realistic: under about ${MAX_SESSION_MINUTES} minutes of work once rest between sets is counted.
@@ -53,7 +66,7 @@ ${techniqueRules('"loadPct", the % of the main set\'s load (null = same load); t
 Progression — you design ONE template week; the system expands it into every week of the block from a "progression" object you return. Do not write the other weeks yourself.
 - "model": "linear_percent" (the load climbs a fixed % each week), "double_progression" (reps climb first, then load), or "rpe_ramp" (the intensity climbs).
 - "weeklyIntensityStepPct": how much the working load climbs each non-deload week, e.g. 2.5. Use 0 for no load progression.
-- "weeklySetIncrement": sets added each non-deload week to the main compound lifts, e.g. 1. Use 0 for no volume accumulation.
+- "weeklySetIncrement": sets added each non-deload week to the exercise that opens each day, and to no other, up to ${MAX_ADDED_SETS} in all. Use 0 for no volume accumulation.
 - "deloadWeeks": 0-based week indices that are deloads (never week 0). A block of 4 weeks or more should include at least one.
 - "deloadFactor": the volume multiplier on a deload week, e.g. 0.5.
 
@@ -115,13 +128,24 @@ export function buildMesocycleCatalogBlock(catalog: readonly CatalogExercise[]):
     return `Exercise catalog — you may only program these, addressed by slug:\n${serialiseCatalog(catalog)}`
 }
 
-function serialiseStrength(strength: readonly AthleteStrength[]): string {
-    if (strength.length === 0) return 'None on record — this athlete has no logged training. Leave every weight null.'
+function serialiseVolume(muscleVolume: readonly MuscleVolumeContext[]): string {
+    if (muscleVolume.length === 0) return 'No sets in the last five weeks.'
+
+    return muscleVolume
+        .map(
+            ({ muscle, usualPerWeek, last7Days }) =>
+                `${muscle} | usual ${usualPerWeek ?? last7Days} | last 7 days ${last7Days}`,
+        )
+        .join('\n')
+}
+
+function serialiseStrength(strength: readonly AthleteStrength[], today: Date): string {
+    if (strength.length === 0) return 'None on record — this athlete has no logged training.'
 
     return strength
         .map(
             (lift) =>
-                `${lift.slug} | e1RM ${lift.e1rmKg} kg | last trained ${lift.lastTrainedAt.toISOString().slice(0, 10)}`,
+                `${lift.slug} | e1RM ${lift.e1rmKg} kg | last trained ${Math.max(0, Math.round((today.getTime() - lift.lastTrainedAt.getTime()) / DAY_MS))} days ago`,
         )
         .join('\n')
 }
@@ -154,7 +178,10 @@ Block parameters (these are fixed — design to them):
 ${JSON.stringify(parameters, null, 2)}
 
 The athlete's estimated one-rep max on the lifts they have trained:
-${serialiseStrength(context.strength)}${serialiseRequest(request.prompt)}`
+${serialiseStrength(context.strength, context.today)}
+
+Sets per week the athlete has been doing on each muscle:
+${serialiseVolume(context.muscleVolume)}${serialiseRequest(request.prompt)}`
 }
 
 /**

@@ -59,7 +59,6 @@ export function collectMesocycleViolations(text: string, context: EvalContext): 
         const microcycles = expandMicrocycles(days, parsed.progression, context.weeks, {
             e1rmBySlug: new Map(context.strength.map((lift) => [lift.slug, lift.e1rmKg])),
             equipmentBySlug: new Map(context.catalog.map((exercise) => [exercise.slug, exercise.equipment])),
-            categoryBySlug: new Map(context.catalog.map((exercise) => [exercise.slug, exercise.category])),
         })
 
         assertProgressionIsSound(microcycles, catalog, {

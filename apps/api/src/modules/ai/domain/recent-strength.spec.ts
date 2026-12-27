@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ExerciseHistoryContext, PerformedSetContext } from '../../../shared/contracts/session-plan-context'
-import { daysSinceLast, isLoadLeap, strengthTrend } from './recent-strength'
+import { daysSinceLast, isLoadLeap, strengthToday, strengthTrend } from './recent-strength'
 
 const TODAY = new Date('2026-06-15T09:00:00Z')
 
@@ -98,5 +98,17 @@ describe('isLoadLeap', () => {
 
     it('has no opinion without history', () => {
         expect(isLoadLeap([], at(200, 5))).toBe(false)
+    })
+})
+
+describe('strengthToday', () => {
+    const after = (days: number) =>
+        strengthToday(
+            { slug: 'squat', e1rmKg: 150, lastTrainedAt: new Date(TODAY.getTime() - days * 86_400_000) },
+            TODAY,
+        ).e1rmKg
+
+    it('takes a mark at face value for four weeks, and lowers it after longer breaks', () => {
+        expect([after(0), after(28), after(29), after(84), after(85)]).toEqual([150, 150, 135, 135, 120])
     })
 })

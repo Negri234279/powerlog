@@ -5,6 +5,7 @@ import type { LlmMessage, LlmSystemBlock } from '../../../../ai/llm-provider.por
 import type { CatalogExercise, MesocycleDesignContext } from '../../../../shared/contracts/mesocycle-design-context'
 import type { MesocycleDraftProposal } from '../../domain/entities/ai-mesocycle-draft.entity'
 import type { AiProviderConfigAggregate } from '../../domain/entities/ai-provider-config.entity'
+import { strengthToday } from '../../domain/recent-strength'
 import { InvalidAiMesocycleResponseError } from '../../domain/errors/ai-mesocycle.errors'
 import { type ExpansionContext, expandMicrocycles } from '../../domain/mesocycle-expander'
 import { AiGenerationMetrics } from '../ports/ai-generation-metrics.port'
@@ -52,10 +53,14 @@ export class MesocycleDesigner {
      */
     async design(
         config: AiProviderConfigAggregate,
-        context: MesocycleDesignContext,
+        given: MesocycleDesignContext,
         request: MesocycleDesignRequest,
         options: { thread?: readonly LlmMessage[]; model?: string } = {},
     ): Promise<DesignedMesocycle> {
+        const context = {
+            ...given,
+            strength: given.strength.map((lift) => strengthToday(lift, given.today)),
+        }
         const catalog = indexBySlug(context.catalog)
         const objective = goalToObjective(request.goal)
         const expansion = buildExpansionContext(context)
@@ -118,6 +123,5 @@ function buildExpansionContext(context: MesocycleDesignContext): ExpansionContex
     return {
         e1rmBySlug: new Map(context.strength.map((lift) => [lift.slug, lift.e1rmKg])),
         equipmentBySlug: new Map(context.catalog.map((exercise) => [exercise.slug, exercise.equipment])),
-        categoryBySlug: new Map(context.catalog.map((exercise) => [exercise.slug, exercise.category])),
     }
 }

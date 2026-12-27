@@ -11,20 +11,16 @@ import {
 } from '../../../../ai/llm-provider.port'
 import { LlmProviderRegistry } from '../../../../ai/llm-provider.registry'
 import type { ProfileSnapshotReader } from '../../../../shared/contracts/profile-snapshot-reader'
-import type { AiProviderResolver } from '../../application/services/ai-provider-resolver.service'
 import { AiConversation } from '../../application/services/ai-conversation.service'
-import { SetPrescriber } from '../../application/services/set-prescriber.service'
 import type { SecretCipher } from '../../application/ports/secret-cipher.port'
 import { AiProviderConfigAggregate } from '../../domain/entities/ai-provider-config.entity'
-import { InvalidAiPlanResponseError } from '../../domain/errors/ai-plan.errors'
 import { computeCost } from '../../domain/pricing/model-price'
 import { AiProviderVO } from '../../domain/value-objects/ai-provider.vo'
 import { ApiKeyVO } from '../../domain/value-objects/api-key.vo'
 import type { EncryptedSecretVO } from '../../domain/value-objects/encrypted-secret.vo'
 import { StaticModelPricing } from '../../infrastructure/pricing/static-model-pricing'
 import type { RunResult } from './compare-runs'
-import { scoreSessionPlan } from './score-session-plan'
-import type { SessionCase } from './session-cases'
+import type { EvalCase, EvalSuite } from './suite'
 
 const pricing = new StaticModelPricing()
 
@@ -64,10 +60,11 @@ class RecordingClient extends LlmProviderClient {
  * all — so whatever changes there is what gets measured. Only the edges are
  * stubbed: no database, no encryption, no usage events.
  */
-export async function runSessionCase(
-    testCase: SessionCase,
+export async function runCase<C extends EvalCase, P extends { rationale: string }>(
+    suite: EvalSuite<C, P>,
+    testCase: C,
     options: { client: LlmProviderClient; model: string; apiKey: string },
-): Promise<RunResult> {
+): Promise<RunResult<P>> {
     const client = new RecordingClient(options.client)
     const cipher = { decrypt: () => ApiKeyVO.create(options.apiKey) } as unknown as SecretCipher
     const logger = {
@@ -77,7 +74,6 @@ export async function runSessionCase(
     const events = { publish: () => undefined } as unknown as EventBus
     const profiles = { read: async () => ({ locale: 'es' }) } as unknown as ProfileSnapshotReader
     const conversation = new AiConversation(cipher, new LlmProviderRegistry([client]), logger, events, profiles)
-    const prescriber = new SetPrescriber(undefined as unknown as AiProviderResolver, conversation)
     const config = AiProviderConfigAggregate.create({
         userId: 'eval',
         provider: AiProviderVO.create(client.provider),
@@ -88,7 +84,7 @@ export async function runSessionCase(
     })
 
     const startedAt = performance.now()
-    const finish = (outcome: Pick<RunResult, 'plan' | 'score' | 'providerError'>): RunResult => ({
+    const finish = (outcome: Pick<RunResult<P>, 'plan' | 'score' | 'providerError'>): RunResult<P> => ({
         caseName: testCase.name,
         ...outcome,
         rejections: client.rejections,
@@ -97,13 +93,11 @@ export async function runSessionCase(
     })
 
     try {
-        const plan = await prescriber.prescribe(config, testCase.context, { extraInfo: testCase.extraInfo })
+        const plan = await suite.ask(testCase, conversation, config)
 
-        return finish({ plan, score: scoreSessionPlan(testCase, plan.sets), providerError: null })
+        return finish({ plan, score: suite.score(testCase, plan), providerError: null })
     } catch (error) {
-        if (error instanceof InvalidAiPlanResponseError) {
-            return finish({ plan: null, score: null, providerError: null })
-        }
+        if (error instanceof suite.unusable) return finish({ plan: null, score: null, providerError: null })
         if (error instanceof AiError) return finish({ plan: null, score: null, providerError: error.message })
 
         throw error

@@ -1,25 +1,7 @@
 import type { ExercisePlanContext } from '../../../../shared/contracts/session-plan-context'
 import type { PlanDraftSet } from '../../domain/entities/ai-plan-draft.entity'
+import { type Check, type Dimension, type PlanScore, totalUp } from '../shared/score'
 import type { SessionCase } from './session-cases'
-
-/** In order of importance, which is also what the weights say. */
-export const DIMENSION_WEIGHTS = { safety: 0.5, fit: 0.3, progression: 0.2 } as const
-export type Dimension = keyof typeof DIMENSION_WEIGHTS
-
-export interface Check {
-    dimension: Dimension
-    rule: string
-    ok: boolean
-    /** What went wrong, for the report. Null when it passed. */
-    detail: string | null
-}
-
-export interface PlanScore {
-    /** 0–1, weighted over the dimensions that had anything to check. */
-    total: number
-    byDimension: Partial<Record<Dimension, number>>
-    checks: Check[]
-}
 
 /** How far above the recent estimated max a target may sit before it is a leap. */
 const MAX_OVERREACH = 1.05
@@ -205,17 +187,5 @@ export function scoreSessionPlan(testCase: SessionCase, sets: readonly PlanDraft
         })
     }
 
-    const byDimension: Partial<Record<Dimension, number>> = {}
-    let weighted = 0
-    let weight = 0
-    for (const dimension of Object.keys(DIMENSION_WEIGHTS) as Dimension[]) {
-        const own = checks.filter((check) => check.dimension === dimension)
-        if (own.length === 0) continue
-        const share = own.filter((check) => check.ok).length / own.length
-        byDimension[dimension] = share
-        weighted += share * DIMENSION_WEIGHTS[dimension]
-        weight += DIMENSION_WEIGHTS[dimension]
-    }
-
-    return { total: weight === 0 ? 0 : weighted / weight, byDimension, checks }
+    return totalUp(checks)
 }

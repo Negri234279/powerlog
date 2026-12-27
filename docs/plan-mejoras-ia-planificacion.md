@@ -20,10 +20,10 @@
 | IA.3      | ✅     | Contabilidad de caché **ambos**; caché del catálogo activo **solo mesociclo**; refine usa el modelo del draft **ambos**. |
 | IA.4      | ⛔     | Structured outputs. **Riesgo alto**: hay que verificar `output_config`/`response_format` contra los SDKs en vivo. |
 | IA.5      | ✅     | Cargas en backend. **Solo mesociclo** (la sesión sigue pidiéndole los kilos al modelo).            |
-| IA.6      | ⛔     | Contexto. Hecho en **sesiones**: bloque, volumen por músculo, tendencia, días sin entrenar y series falladas. **Bloqueado** el perfil (equipamiento/nivel/lesiones) por las decisiones abiertas. |
+| IA.6      | ⛔     | Contexto. Hecho en **sesiones** (bloque, volumen por músculo, tendencia, días sin entrenar y series falladas) y en **mesociclo** (fuerza reciente y volumen por músculo). **Bloqueado** el perfil (equipamiento/nivel/lesiones) por las decisiones abiertas. |
 | IA.7      | ✅     | Progresión multi‑semana + expansión en backend. **Mesociclo** (backend + cliente web).             |
 | IA.8      | 🟡     | **Parte 1 (modelo por tarea) hecha, ambos.** Parte 2 (capacidades/`thinking` vía Models API) pendiente — riesgo SDK. |
-| golden‑set| ✅     | `ai:eval` + colector determinista testeado. **Solo mesociclo.**                                    |
+| golden‑set| ✅     | `ai:eval` + colector determinista testeado. Comparadores con nota: `ai:eval:sessions` y `ai:eval:mesocycles`.                                    |
 
 **Qué toca cada cosa — mesociclo vs sesión.** Las mejoras de *infraestructura*
 llegaron a ambos; las de *calidad de contenido* se concentraron en el mesociclo:

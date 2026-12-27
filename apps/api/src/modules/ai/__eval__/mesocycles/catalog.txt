@@ -1,0 +1,274 @@
+45-degree-hip-extension | 45° Hip Extension | legs | machine | glutes
+ab-wheel-rollout | Ab Wheel Rollout | core | bodyweight | core
+anderson-squat | Anderson Squat | squat | barbell | quads
+arnold-press | Arnold Press | shoulders | dumbbell | shoulders
+assisted-chin-up | Assisted Chin-Up (Machine) | back | machine | lats
+assisted-dip | Assisted Dip Machine | arms | machine | triceps
+assisted-pull-up | Assisted Pull-Up (Machine) | back | machine | lats
+b-stance-hip-thrust | B-Stance Hip Thrust | legs | barbell | glutes
+b-stance-rdl | B-Stance Romanian Deadlift | legs | dumbbell | hamstrings
+back-extension | Back Extension | back | bodyweight | hamstrings
+back-squat | Back Squat | squat | barbell | quads
+barbell-curl | Barbell Curl | arms | barbell | biceps
+barbell-front-raise | Barbell Front Raise | shoulders | barbell | shoulders
+barbell-hack-squat | Barbell Hack Squat | legs | barbell | quads
+barbell-hip-thrust | Barbell Hip Thrust | legs | barbell | glutes
+barbell-lunge | Barbell Lunge | legs | barbell | quads
+barbell-row | Barbell Row | back | barbell | back
+barbell-shrug | Barbell Shrug | back | barbell | back
+bayesian-cable-curl | Bayesian Cable Curl | arms | cable | biceps
+behind-the-neck-press | Behind-the-Neck Press | shoulders | barbell | shoulders
+behind-the-neck-pulldown | Behind-the-Neck Lat Pulldown | back | cable | lats
+belt-squat | Belt Squat | legs | machine | quads
+bench-dip | Bench Dip | arms | bodyweight | triceps
+bench-press | Barbell Bench Press | bench | barbell | chest
+block-pull | Block Pull | deadlift | barbell | back
+board-press | Board Press | bench | barbell | chest
+box-squat | Box Squat | squat | barbell | quads
+bulgarian-split-squat | Bulgarian Split Squat | legs | dumbbell | quads
+cable-crossover-curl | Cable Crossover Curl | arms | cable | biceps
+cable-crossover-triceps-extension | Cable Crossover Triceps Extension | arms | cable | triceps
+cable-crunch | Cable Crunch | core | cable | core
+cable-curl | Cable Curl | arms | cable | biceps
+cable-fly | Cable Fly | chest | cable | chest
+cable-front-raise | Cable Front Raise | shoulders | cable | shoulders
+cable-glute-kickback | Cable Glute Kickback | legs | cable | glutes
+cable-hammer-curl | Cable Hammer Curl | arms | cable | biceps
+cable-hip-abduction | Cable Hip Abduction | legs | cable | glutes
+cable-hip-adduction | Cable Hip Adduction | legs | cable | quads
+cable-lateral-raise | Cable Lateral Raise | shoulders | cable | shoulders
+cable-overhead-triceps-extension | Cable Overhead Triceps Extension | arms | cable | triceps
+cable-pull-through | Cable Pull-Through | legs | cable | glutes
+cable-pullover | Cable Pullover | back | cable | lats
+cable-rear-delt-fly | Cable Rear Delt Fly | shoulders | cable | shoulders
+cable-rope-curl | Cable Rope Curl | arms | cable | biceps
+cable-rope-row | Rope Cable Row | back | cable | back
+cable-shrug | Cable Shrug | back | cable | back
+cable-triceps-kickback | Cable Triceps Kickback | arms | cable | triceps
+cable-upright-row | Cable Upright Row | shoulders | cable | shoulders
+cable-y-raise | Cable Y-Raise | shoulders | cable | shoulders
+chest-supported-dumbbell-row | Chest-Supported Dumbbell Row | back | dumbbell | back
+chest-supported-row | Chest-Supported Row | back | machine | back
+chin-up | Chin-Up | back | bodyweight | lats
+close-grip-barbell-curl | Close-Grip Barbell Curl | arms | barbell | biceps
+close-grip-bench-press | Close-Grip Bench Press | bench | barbell | triceps
+close-grip-cable-row | Close-Grip Cable Row | back | cable | back
+close-grip-lat-pulldown | Close-Grip Lat Pulldown | back | cable | lats
+close-grip-pull-up | Close-Grip Pull-Up | back | bodyweight | lats
+close-grip-push-up | Close-Grip Push-Up | arms | bodyweight | triceps
+concentration-curl | Concentration Curl | arms | dumbbell | biceps
+conventional-deadlift | Conventional Deadlift | deadlift | barbell | back
+copenhagen-plank | Copenhagen Plank | legs | bodyweight | quads
+cossack-squat | Cossack Squat | legs | bodyweight | quads
+cross-body-hammer-curl | Cross-Body Hammer Curl | arms | dumbbell | biceps
+crunch | Crunch | core | bodyweight | core
+curtsy-lunge | Curtsy Lunge | legs | dumbbell | glutes
+dead-bug | Dead Bug | core | bodyweight | core
+decline-bench-press | Decline Barbell Bench Press | bench | barbell | chest
+decline-dumbbell-press | Decline Dumbbell Press | chest | dumbbell | chest
+deep-front-squat | Deep Front Squat | squat | barbell | quads
+deficit-deadlift | Deficit Deadlift | deadlift | barbell | back
+deficit-reverse-lunge | Deficit Reverse Lunge | legs | dumbbell | quads
+dip | Dip | chest | bodyweight | chest
+donkey-calf-raise | Donkey Calf Raise | legs | machine | calves
+donkey-kick | Donkey Kick | legs | bodyweight | glutes
+drag-curl | Drag Curl | arms | barbell | biceps
+dumbbell-bench-press | Dumbbell Bench Press | chest | dumbbell | chest
+dumbbell-curl | Dumbbell Curl | arms | dumbbell | biceps
+dumbbell-floor-press | Dumbbell Floor Press | chest | dumbbell | triceps
+dumbbell-fly | Dumbbell Fly | chest | dumbbell | chest
+dumbbell-hip-thrust | Dumbbell Hip Thrust | legs | dumbbell | glutes
+dumbbell-preacher-curl | Dumbbell Preacher Curl | arms | dumbbell | biceps
+dumbbell-pullover | Dumbbell Pullover | back | dumbbell | lats
+dumbbell-row | Dumbbell Row | back | dumbbell | back
+dumbbell-shoulder-press | Standing Dumbbell Shoulder Press | shoulders | dumbbell | shoulders
+dumbbell-shrug | Dumbbell Shrug | back | dumbbell | back
+dumbbell-skullcrusher | Dumbbell Skullcrusher | arms | dumbbell | triceps
+dumbbell-triceps-kickback | Dumbbell Triceps Kickback | arms | dumbbell | triceps
+dumbbell-upright-row | Dumbbell Upright Row | shoulders | dumbbell | shoulders
+ez-bar-curl | EZ-Bar Curl | arms | barbell | biceps
+ez-bar-skullcrusher | EZ-Bar Skullcrusher | arms | barbell | triceps
+face-pull | Face Pull | back | cable | shoulders
+floor-press | Floor Press | bench | barbell | triceps
+frog-pump | Frog Pump | legs | dumbbell | glutes
+front-raise | Front Raise | shoulders | dumbbell | shoulders
+front-squat | Front Squat | squat | barbell | quads
+glute-bridge | Glute Bridge | legs | barbell | glutes
+glute-ham-raise | Glute-Ham Raise | legs | bodyweight | hamstrings
+goblet-squat | Goblet Squat | legs | dumbbell | quads
+good-morning | Good Morning | back | barbell | hamstrings
+hack-squat | Hack Squat | legs | machine | quads
+hammer-curl | Hammer Curl | arms | dumbbell | biceps
+hammer-strength-row | Hammer Strength Row | back | machine | back
+hanging-leg-raise | Hanging Leg Raise | core | bodyweight | core
+high-bar-squat | High-Bar Back Squat | squat | barbell | quads
+high-cable-curl | High Cable Curl | arms | cable | biceps
+high-cable-row | High Cable Row | back | cable | back
+hip-abduction | Hip Abduction Machine | legs | machine | glutes
+hip-adduction | Hip Adduction Machine | legs | machine | quads
+hip-extension-machine | Hip Extension Machine | legs | machine | glutes
+horizontal-leg-press | Horizontal Leg Press | legs | machine | quads
+incline-bench-press | Incline Barbell Bench Press | bench | barbell | chest
+incline-cable-fly | Incline Cable Fly | chest | cable | chest
+incline-dumbbell-curl | Incline Dumbbell Curl | arms | dumbbell | biceps
+incline-dumbbell-press | Incline Dumbbell Press | chest | dumbbell | chest
+incline-hammer-curl | Incline Hammer Curl | arms | dumbbell | biceps
+incline-skullcrusher | Incline Skullcrusher | arms | barbell | triceps
+inverted-row | Inverted Row | back | bodyweight | back
+iso-lateral-pulldown | Iso-Lateral Machine Pulldown | back | machine | lats
+iso-lateral-row | Iso-Lateral Machine Row | back | machine | back
+jm-press | JM Press | arms | barbell | triceps
+kas-glute-bridge | KAS Glute Bridge | legs | barbell | glutes
+kneeling-cable-pulldown | Kneeling Cable Pulldown | back | cable | lats
+kroc-row | Kroc Row | back | dumbbell | back
+landmine-press | Landmine Press | shoulders | barbell | shoulders
+landmine-row | Landmine Row | back | barbell | back
+landmine-squat | Landmine Squat | legs | barbell | quads
+larsen-press | Larsen Press | bench | barbell | chest
+lat-pulldown | Lat Pulldown | back | cable | lats
+lateral-lunge | Lateral Lunge | legs | dumbbell | quads
+lateral-raise | Lateral Raise | shoulders | dumbbell | shoulders
+leaning-cable-lateral-raise | Leaning Cable Lateral Raise | shoulders | cable | shoulders
+leg-extension | Leg Extension | legs | machine | quads
+leg-press | Leg Press | legs | machine | quads
+leg-press-calf-raise | Leg Press Calf Raise | legs | machine | calves
+low-bar-squat | Low-Bar Back Squat | squat | barbell | quads
+lying-leg-curl | Lying Leg Curl | legs | machine | hamstrings
+lying-leg-raise | Lying Leg Raise | core | bodyweight | core
+machine-back-extension | Machine Back Extension | back | machine | hamstrings
+machine-chest-press | Machine Chest Press | chest | machine | chest
+machine-curl | Machine Curl | arms | machine | biceps
+machine-glute-kickback | Machine Glute Kickback | legs | machine | glutes
+machine-hip-thrust | Machine Hip Thrust | legs | machine | glutes
+machine-independent-curl | Machine Independent Curl | arms | machine | biceps
+machine-lat-pulldown | Machine Lat Pulldown | back | machine | lats
+machine-lateral-raise | Machine Lateral Raise | shoulders | machine | shoulders
+machine-preacher-curl | Machine Preacher Curl | arms | machine | biceps
+machine-pullover | Machine Pullover | back | machine | lats
+machine-rear-delt-row | Machine Rear Delt Row | shoulders | machine | shoulders
+machine-row | Machine Row | back | machine | back
+machine-shoulder-press | Machine Shoulder Press | shoulders | machine | shoulders
+machine-shrug | Machine Shrug | back | machine | back
+machine-triceps-dip | Machine Triceps Dip | arms | machine | triceps
+machine-triceps-extension | Triceps Extension Machine | arms | machine | triceps
+meadows-row | Meadows Row | back | barbell | back
+neutral-grip-lat-pulldown | Neutral-Grip Lat Pulldown | back | cable | lats
+neutral-grip-pull-up | Neutral-Grip Pull-Up | back | bodyweight | lats
+nordic-curl | Nordic Hamstring Curl | legs | bodyweight | hamstrings
+overhead-press | Overhead Press | shoulders | barbell | shoulders
+overhead-triceps-extension | Overhead Triceps Extension | arms | dumbbell | triceps
+pallof-press | Pallof Press | core | cable | core
+pause-bench-press | Pause Bench Press | bench | barbell | chest
+pause-front-squat | Pause Front Squat | squat | barbell | quads
+pause-squat | Pause Squat | squat | barbell | quads
+paused-deadlift | Paused Deadlift | deadlift | barbell | back
+pec-deck | Pec Deck | chest | machine | chest
+pendlay-row | Pendlay Row | back | barbell | back
+pendulum-squat | Pendulum Squat | legs | machine | quads
+pike-push-up | Pike Push-Up | shoulders | bodyweight | shoulders
+pin-press | Pin Press | bench | barbell | chest
+pin-squat | Pin Squat | squat | barbell | quads
+plank | Plank | core | bodyweight | core
+plie-squat | Plié Squat | legs | dumbbell | glutes
+preacher-curl | Preacher Curl | arms | barbell | biceps
+pull-up | Pull-Up | back | bodyweight | lats
+push-press | Push Press | shoulders | barbell | shoulders
+push-up | Push-Up | chest | bodyweight | chest
+quadruped-hip-extension | Quadruped Hip Extension | legs | bodyweight | glutes
+rack-pull | Rack Pull | deadlift | barbell | back
+rear-delt-fly | Rear Delt Fly | shoulders | dumbbell | shoulders
+reverse-curl | Reverse Curl | arms | barbell | biceps
+reverse-grip-cable-row | Reverse-Grip Cable Row | back | cable | back
+reverse-grip-lat-pulldown | Reverse-Grip (Underhand) Lat Pulldown | back | cable | lats
+reverse-grip-pushdown | Reverse-Grip Pushdown | arms | cable | triceps
+reverse-hack-squat | Reverse Hack Squat | legs | machine | glutes
+reverse-hyperextension | Reverse Hyperextension | back | machine | glutes
+reverse-lunge | Reverse Lunge | legs | dumbbell | quads
+reverse-pec-deck | Reverse Pec Deck | shoulders | machine | shoulders
+romanian-deadlift | Romanian Deadlift | deadlift | barbell | hamstrings
+rope-pushdown | Rope Triceps Pushdown | arms | cable | triceps
+russian-twist | Russian Twist | core | bodyweight | core
+safety-bar-squat | Safety Bar Squat | squat | barbell | quads
+seal-row | Seal Row | back | barbell | back
+seated-barbell-overhead-triceps-extension | Seated Barbell Overhead Triceps Extension | arms | barbell | triceps
+seated-cable-row | Seated Cable Row | back | cable | back
+seated-calf-raise | Seated Calf Raise | legs | machine | calves
+seated-dumbbell-curl | Seated Dumbbell Curl | arms | dumbbell | biceps
+seated-dumbbell-press | Seated Dumbbell Shoulder Press | shoulders | dumbbell | shoulders
+seated-lateral-raise | Seated Dumbbell Lateral Raise | shoulders | dumbbell | shoulders
+seated-leg-curl | Seated Leg Curl | legs | machine | hamstrings
+seated-machine-high-row | Seated Machine High Row | back | machine | lats
+seated-overhead-press | Seated Overhead Press | shoulders | barbell | shoulders
+seated-single-leg-curl | Seated Single-Leg Curl | legs | machine | hamstrings
+side-plank | Side Plank | core | bodyweight | core
+single-arm-cable-curl | Single-Arm Cable Curl | arms | cable | biceps
+single-arm-cable-kickback | Single-Arm Cable Kickback | arms | cable | triceps
+single-arm-cable-lateral-raise | Single-Arm Cable Lateral Raise | shoulders | cable | shoulders
+single-arm-cable-overhead-triceps-extension | Single-Arm Cable Overhead Extension | arms | cable | triceps
+single-arm-cable-pushdown | Single-Arm Cable Pushdown | arms | cable | triceps
+single-arm-cable-rear-delt-fly | Single-Arm Cable Rear Delt Fly | shoulders | cable | shoulders
+single-arm-cable-row | Single-Arm Cable Row | back | cable | back
+single-arm-dumbbell-press | Single-Arm Dumbbell Press | shoulders | dumbbell | shoulders
+single-arm-landmine-press | Single-Arm Landmine Press | shoulders | barbell | shoulders
+single-arm-lat-pulldown | Single-Arm Cable Lat Pulldown | back | cable | lats
+single-arm-machine-triceps-extension | Single-Arm Machine Triceps Extension | arms | machine | triceps
+single-arm-overhead-triceps-extension | Single-Arm Dumbbell Overhead Extension | arms | dumbbell | triceps
+single-arm-preacher-curl | Single-Arm Preacher Curl | arms | dumbbell | biceps
+single-leg-calf-raise | Single-Leg Calf Raise | legs | dumbbell | calves
+single-leg-extension | Single-Leg Extension | legs | machine | quads
+single-leg-hip-thrust | Single-Leg Hip Thrust | legs | bodyweight | glutes
+single-leg-lying-curl | Single-Leg Lying Curl | legs | machine | hamstrings
+single-leg-press | Single-Leg Press | legs | machine | quads
+single-leg-rdl | Single-Leg Romanian Deadlift | legs | dumbbell | hamstrings
+sissy-squat | Sissy Squat | legs | bodyweight | quads
+sit-up | Sit-Up | core | bodyweight | core
+skullcrusher | Skullcrusher | arms | barbell | triceps
+slider-leg-curl | Slider Leg Curl | legs | bodyweight | hamstrings
+smith-machine-bench-press | Smith Machine Bench Press | chest | machine | chest
+smith-machine-calf-raise | Smith Machine Calf Raise | legs | machine | calves
+smith-machine-hip-thrust | Smith Machine Hip Thrust | legs | machine | glutes
+smith-machine-lunge | Smith Machine Lunge | legs | machine | quads
+smith-machine-row | Smith Machine Row | back | machine | back
+smith-machine-shoulder-press | Smith Machine Shoulder Press | shoulders | machine | shoulders
+smith-machine-squat | Smith Machine Squat | legs | machine | quads
+snatch-grip-deadlift | Snatch-Grip Deadlift | deadlift | barbell | back
+spider-curl | Spider Curl | arms | dumbbell | biceps
+split-squat | Split Squat | legs | dumbbell | quads
+spoto-press | Spoto Press | bench | barbell | chest
+stability-ball-leg-curl | Stability Ball Leg Curl | legs | bodyweight | hamstrings
+standing-cable-row | Standing Cable Row | back | cable | back
+standing-calf-raise | Standing Calf Raise | legs | machine | calves
+standing-leg-curl | Standing Leg Curl | legs | machine | hamstrings
+standing-single-leg-curl | Standing Single-Leg Curl | legs | machine | hamstrings
+step-up | Step-Up | legs | dumbbell | quads
+stiff-leg-deadlift | Stiff-Leg Deadlift | deadlift | barbell | hamstrings
+straight-arm-pulldown | Straight-Arm Pulldown | back | cable | lats
+straight-bar-pushdown | Straight-Bar Pushdown | arms | cable | triceps
+sumo-deadlift | Sumo Deadlift | deadlift | barbell | glutes
+sumo-squat | Sumo Squat | legs | dumbbell | glutes
+t-bar-row | T-Bar Row | back | barbell | back
+tate-press | Tate Press | arms | dumbbell | triceps
+tempo-bench-press | Tempo Bench Press | bench | barbell | chest
+tempo-squat | Tempo Squat | squat | barbell | quads
+tibialis-raise | Tibialis Raise | legs | bodyweight | calves
+trap-bar-deadlift | Trap Bar Deadlift | deadlift | barbell | back
+trap-bar-shrug | Trap Bar Shrug | back | barbell | back
+triceps-dip | Triceps Dip | arms | bodyweight | triceps
+triceps-pushdown | Triceps Pushdown | arms | cable | triceps
+upright-row | Upright Row | shoulders | barbell | shoulders
+v-bar-lat-pulldown | V-Bar Lat Pulldown | back | cable | lats
+v-bar-pushdown | V-Bar Pushdown | arms | cable | triceps
+v-squat | V-Squat | legs | machine | quads
+vertical-leg-press | Vertical Leg Press | legs | machine | quads
+waiter-curl | Waiter Curl | arms | dumbbell | biceps
+walking-lunge | Walking Lunge | legs | dumbbell | quads
+weighted-pull-up | Weighted Pull-Up | back | bodyweight | lats
+wide-grip-barbell-curl | Wide-Grip Barbell Curl | arms | barbell | biceps
+wide-grip-bench-press | Wide-Grip Bench Press | bench | barbell | chest
+wide-grip-lat-pulldown | Wide-Grip Lat Pulldown | back | cable | lats
+wide-grip-pull-up | Wide-Grip Pull-Up | back | bodyweight | lats
+wide-grip-seated-cable-row | Wide-Grip Seated Cable Row | back | cable | back
+yates-row | Yates Row (Reverse-Grip) | back | barbell | back
+z-press | Z Press | shoulders | barbell | shoulders
+zercher-squat | Zercher Squat | squat | barbell | quads
+zottman-curl | Zottman Curl | arms | dumbbell | biceps

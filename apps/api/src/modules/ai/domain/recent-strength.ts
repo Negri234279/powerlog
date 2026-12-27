@@ -1,4 +1,5 @@
 import type { ExerciseHistoryContext } from '../../../shared/contracts/session-plan-context'
+import type { AthleteStrength } from '../../../shared/contracts/mesocycle-design-context'
 import { estimateMax } from './load-calculator'
 
 const DAY_MS = 86_400_000
@@ -19,6 +20,12 @@ interface Intensity {
     rpe: number | null
     rir: number | null
 }
+
+/** Strength fades with time off, so an old mark is read as less than it was. */
+const LAYOFFS = [
+    { afterDays: 84, keeps: 0.8 },
+    { afterDays: 28, keeps: 0.9 },
+]
 
 const daysBetween = (from: Date, to: Date) => Math.max(0, Math.round((to.getTime() - from.getTime()) / DAY_MS))
 
@@ -89,4 +96,12 @@ export function isLoadLeap(
     return (
         maxOf(set) > best * LEAP_FACTOR && maxOf({ ...set, weightKg: Math.max(0, set.weightKg - ONE_PLATE_KG) }) > best
     )
+}
+
+/** What a lift's estimated 1RM is worth today, after however long without training it. */
+export function strengthToday(lift: AthleteStrength, today: Date): AthleteStrength {
+    const days = daysBetween(lift.lastTrainedAt, today)
+    const keeps = LAYOFFS.find((layoff) => days > layoff.afterDays)?.keeps ?? 1
+
+    return { ...lift, e1rmKg: Math.round(lift.e1rmKg * keeps * 10) / 10 }
 }

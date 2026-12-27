@@ -3,11 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { type LlmCompletionRequest, LlmProviderClient } from '../../../../ai/llm-provider.port'
 import { ProviderRateLimitedError } from '../../../../ai/ai.errors'
 import type { PlanDraftSet } from '../../domain/entities/ai-plan-draft.entity'
-import { type EvalRun, compareRuns, loadSpread } from './compare-runs'
-import { renderReport, summarise } from './report'
-import { runSessionCase } from './run-session-case'
+import { type EvalRun, compareRuns, loadSpread } from '../shared/compare-runs'
+import { renderReport, summarise } from '../shared/report'
+import { runCase } from '../shared/run-case'
 import { scoreSessionPlan } from './score-session-plan'
 import { SESSION_CASES } from './session-cases'
+import { SESSIONS } from './suite'
 
 const caseNamed = (name: string) => {
     const found = SESSION_CASES.find((testCase) => testCase.name === name)
@@ -112,7 +113,10 @@ describe('scoreSessionPlan', () => {
 })
 
 describe('compareRuns', () => {
-    const runWith = (label: string, scores: Record<string, number[]>): EvalRun => ({
+    const runWith = (
+        label: string,
+        scores: Record<string, number[]>,
+    ): EvalRun<{ rationale: string; sets: PlanDraftSet[] }> => ({
         label,
         model: 'm',
         createdAt: '',
@@ -154,7 +158,12 @@ describe('compareRuns', () => {
         a.results[0] = { ...a.results[0]!, plan: null, score: null }
         a.results[1] = { ...a.results[1]!, plan: null, score: null, providerError: 'overloaded' }
 
-        expect(summarise(a)).toMatchObject({ score: 0.5, answers: 2, unusable: 1, providerErrors: 1 })
+        expect(summarise(a, SESSIONS.topLoads)).toMatchObject({
+            score: 0.5,
+            answers: 2,
+            unusable: 1,
+            providerErrors: 1,
+        })
     })
 
     it('measures how much the weight moves between runs of the same case', () => {
@@ -162,20 +171,20 @@ describe('compareRuns', () => {
         a.results[0]!.plan!.sets = plan('entry', 2, { plannedWeightKg: 20 })
         a.results[1]!.plan!.sets = plan('entry', 2, { plannedWeightKg: 30 })
 
-        expect(loadSpread(a)).toBeCloseTo(0.4)
-        expect(loadSpread(runWith('b', { x: [1, 1] }))).toBeNull()
+        expect(loadSpread(a, SESSIONS.topLoads)).toBeCloseTo(0.4)
+        expect(loadSpread(runWith('b', { x: [1, 1] }), SESSIONS.topLoads)).toBeNull()
     })
 
     it('renders both sides without letting the model break the table', () => {
         const name = 'estancado'
-        const report = renderReport(runWith('a', { [name]: [1] }), runWith('b', { [name]: [1] }), SESSION_CASES)
+        const report = renderReport(SESSIONS, runWith('a', { [name]: [1] }), runWith('b', { [name]: [1] }))
 
         expect(report).toContain('### estancado')
         expect(report).toContain('_a \\| b_')
     })
 })
 
-describe('runSessionCase', () => {
+describe('runCase', () => {
     class ScriptedClient extends LlmProviderClient {
         readonly provider = 'anthropic' as const
         readonly requests: LlmCompletionRequest[] = []
@@ -204,7 +213,7 @@ describe('runSessionCase', () => {
     it('goes through the real prompt and parser, and scores the plan', async () => {
         const client = new ScriptedClient([good])
 
-        const result = await runSessionCase(testCase, options(client))
+        const result = await runCase(SESSIONS, testCase, options(client))
 
         expect(client.requests[0]?.messages[0]?.content).toContain('Bench Press')
         expect(result).toMatchObject({ rejections: [], providerError: null })
@@ -213,7 +222,7 @@ describe('runSessionCase', () => {
     })
 
     it('records why an answer was refused, and bills both attempts', async () => {
-        const result = await runSessionCase(testCase, options(new ScriptedClient(['nope', good])))
+        const result = await runCase(SESSIONS, testCase, options(new ScriptedClient(['nope', good])))
 
         expect(result.rejections).toHaveLength(1)
         expect(result.plan).not.toBeNull()
@@ -221,14 +230,14 @@ describe('runSessionCase', () => {
     })
 
     it('ends with no plan after two bad answers', async () => {
-        const result = await runSessionCase(testCase, options(new ScriptedClient(['nope', 'nope'])))
+        const result = await runCase(SESSIONS, testCase, options(new ScriptedClient(['nope', 'nope'])))
 
         expect(result).toMatchObject({ plan: null, score: null, providerError: null })
         expect(result.rejections).toHaveLength(2)
     })
 
     it('keeps a provider failure apart from a bad plan', async () => {
-        const result = await runSessionCase(testCase, options(new ScriptedClient([new ProviderRateLimitedError()])))
+        const result = await runCase(SESSIONS, testCase, options(new ScriptedClient([new ProviderRateLimitedError()])))
 
         expect(result.providerError).toEqual(expect.any(String))
     })

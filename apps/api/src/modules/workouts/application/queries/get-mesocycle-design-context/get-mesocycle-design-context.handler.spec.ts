@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { FakeCoachLinks } from '../../../../../../tests/doubles/shared'
+import { FakeClock, StubMuscleVolumeReadModel } from '../../../../../../tests/doubles/workouts'
 import { GetMesocycleDesignContextQuery } from '../../../../../shared/contracts/get-mesocycle-design-context.query'
 import { ExerciseEntity } from '../../../domain/entities/exercise.entity'
 import { NotLinkedToAthleteError } from '../../../domain/errors/workouts.errors'
@@ -60,8 +61,15 @@ class StubAthleteStrengthReadModel extends AthleteStrengthReadModel {
     }
 }
 
-const buildHandler = (strength = new StubAthleteStrengthReadModel(), coachLinks = new FakeCoachLinks()) =>
-    new GetMesocycleDesignContextHandler(new StubExerciseRepository(), strength, coachLinks)
+const NOW = new Date('2026-07-10T08:00:00.000Z')
+const CHEST = { muscle: 'chest', last7Days: 9, usualPerWeek: 11 }
+
+const buildHandler = (
+    strength = new StubAthleteStrengthReadModel(),
+    coachLinks = new FakeCoachLinks(),
+    volume = new StubMuscleVolumeReadModel([CHEST]),
+) =>
+    new GetMesocycleDesignContextHandler(new StubExerciseRepository(), strength, volume, coachLinks, new FakeClock(NOW))
 
 describe('GetMesocycleDesignContextHandler', () => {
     it('serves the catalog the model must choose from, keyed by slug', async () => {
@@ -101,6 +109,18 @@ describe('GetMesocycleDesignContextHandler', () => {
         )
 
         expect(context.strength).toEqual([lift])
+    })
+
+    it('reports how much the ATHLETE trains each muscle, up to today', async () => {
+        const volume = new StubMuscleVolumeReadModel([CHEST])
+        const coachLinks = new FakeCoachLinks().link(USER_ID, ATHLETE_ID)
+
+        const context = await buildHandler(undefined, coachLinks, volume).execute(
+            new GetMesocycleDesignContextQuery(USER_ID, 30, ATHLETE_ID),
+        )
+
+        expect(volume.lastFilter).toEqual({ userId: ATHLETE_ID, before: NOW })
+        expect(context).toMatchObject({ muscleVolume: [CHEST], today: NOW })
     })
 
     it('anchors a coach’s design on the ATHLETE’s strength, not the coach’s', async () => {

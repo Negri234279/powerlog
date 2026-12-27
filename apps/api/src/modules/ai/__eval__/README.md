@@ -44,11 +44,12 @@ The deterministic half — the validator (`collect-violations.ts`) — is covere
 `collect-violations.spec.ts`, which **does** run in CI. Only the provider call is
 manual.
 
-# Session eval
+# Planner evals
 
-`sessions/` measures the **session** planner and compares two states of it. The
-cases (`session-cases.ts`) are invented athletes; each says what a coach would
-insist on. Every case goes through the app's own `SetPrescriber`, so any change to
+`sessions/` and `mesocycles/` measure each planner and compare two states of it;
+`shared/` is what both use. The cases (`session-cases.ts`, `mesocycle-cases.ts`) are invented athletes; each says what a coach would
+insist on. Every case goes through the app's own `SetPrescriber` or
+`MesocycleDesigner`, so any change to
 the prompt, the parser or the loads is what gets measured.
 
 ```bash
@@ -58,6 +59,9 @@ ANTHROPIC_API_KEY=... pnpm ai:eval:sessions run base        # 3 runs of each cas
 ANTHROPIC_API_KEY=... pnpm ai:eval:sessions run nuevo
 pnpm ai:eval:sessions compare base nuevo                    # no key needed
 ```
+
+For blocks it is the same with `ai:eval:mesocycles`. It is slower (about 25 s a
+block), and its cases choose from the whole seeded catalog (`catalog.txt`).
 
 Options for `run`: `--model`, `--provider`, `--runs`, `--case <name>`,
 `--reserved`. Results and

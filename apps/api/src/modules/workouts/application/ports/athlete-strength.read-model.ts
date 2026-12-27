@@ -1,4 +1,7 @@
-/** The athlete's best estimated one-rep max on an exercise they have trained. */
+/**
+ * The athlete's estimated one-rep max on an exercise, from the weeks around the
+ * last time they trained it: a record from years ago says nothing about today.
+ */
 export interface AthleteStrengthRow {
     slug: string
     e1rmKg: number

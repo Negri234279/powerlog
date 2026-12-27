@@ -1,11 +1,10 @@
-import type { PlanDraftSet } from '../../domain/entities/ai-plan-draft.entity'
-import type { PlanScore } from './score-session-plan'
+import type { PlanScore } from './score'
 
 /** One answer to one case. */
-export interface RunResult {
+export interface RunResult<P = unknown> {
     caseName: string
     /** Null when no usable plan came back; that scores 0. */
-    plan: { rationale: string; sets: PlanDraftSet[] } | null
+    plan: P | null
     score: PlanScore | null
     /** Why the model's answers were refused: the first one, and any after the retry. */
     rejections: string[]
@@ -15,11 +14,11 @@ export interface RunResult {
     seconds: number
 }
 
-export interface EvalRun {
+export interface EvalRun<P = unknown> {
     label: string
     model: string
     createdAt: string
-    results: RunResult[]
+    results: RunResult<P>[]
 }
 
 export type Verdict = 'better' | 'worse' | 'tie'
@@ -67,15 +66,11 @@ export function scoresFor(run: EvalRun, caseName: string): number[] {
  * case, as a share of its average: the same athlete on the same day should not
  * get 20 kg once and 40 kg the next time. Null when nothing ran twice.
  */
-export function loadSpread(run: EvalRun): number | null {
+export function loadSpread<P>(run: EvalRun<P>, topLoads: (plan: P) => Map<string, number>): number | null {
     const tops = new Map<string, number[]>()
     for (const { caseName, plan } of run.results) {
-        const own = new Map<string, number>()
-        for (const { entryId, plannedWeightKg } of plan?.sets ?? []) {
-            if (plannedWeightKg) own.set(entryId, Math.max(own.get(entryId) ?? 0, plannedWeightKg))
-        }
-        for (const [entryId, top] of own) {
-            const key = `${caseName} ${entryId}`
+        for (const [exercise, top] of plan ? topLoads(plan) : []) {
+            const key = `${caseName} ${exercise}`
             tops.set(key, [...(tops.get(key) ?? []), top])
         }
     }

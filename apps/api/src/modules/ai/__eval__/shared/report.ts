@@ -1,13 +1,12 @@
-import type { PlanDraftSet } from '../../domain/entities/ai-plan-draft.entity'
 import { type Comparison, type EvalRun, type Verdict, compareRuns, loadSpread, mean, scoresFor } from './compare-runs'
-import type { SessionCase } from './session-cases'
+import type { EvalCase, EvalSuite } from './suite'
 
 const VERDICT: Record<Verdict, string> = { better: '🟢 mejor', worse: '🔴 peor', tie: '⚪ empate' }
 
 const points = (score: number) => (score * 100).toFixed(0)
 const signed = (delta: number) => `${delta >= 0 ? '+' : '−'}${Math.abs(delta * 100).toFixed(1)}`
 
-export function summarise(run: EvalRun) {
+export function summarise<P>(run: EvalRun<P>, topLoads: (plan: P) => Map<string, number>) {
     const valid = run.results.filter((result) => result.providerError === null)
     const costs = valid.flatMap((result) => (result.costUsd === null ? [] : [result.costUsd]))
     const names = [...new Set(valid.map((result) => result.caseName))]
@@ -20,7 +19,7 @@ export function summarise(run: EvalRun) {
         providerErrors: run.results.length - valid.length,
         // Partial sums would understate the bill, so an unpriced model has no total.
         costUsd: costs.length === valid.length ? costs.reduce((sum, cost) => sum + cost, 0) : null,
-        loadSpread: loadSpread(run),
+        loadSpread: loadSpread(run, topLoads),
         seconds: mean(valid.map((result) => result.seconds)),
     }
 }
@@ -37,32 +36,19 @@ export function failuresByRule(run: EvalRun): Map<string, number> {
     return counts
 }
 
-function formatSet(set: PlanDraftSet): string {
-    const intensity = set.rpe !== null ? ` @${set.rpe}` : set.rir !== null ? ` RIR ${set.rir}` : ''
-    const technique = set.technique
-        ? ` + ${set.technique.kind} ${set.technique.segments
-              .map((segment) => `${segment.plannedWeightKg ?? '='}×${segment.plannedReps ?? '—'}`)
-              .join(' → ')}`
-        : ''
-
-    return `${set.plannedWeightKg ?? '—'} kg × ${set.plannedReps ?? '—'}${intensity}${technique}`
-}
-
 /** A cell of a Markdown table: one line, and no pipe of the model's own. */
 const cell = (text: string) => text.replaceAll('|', '\\|').replaceAll('\n', ' ')
 
-function planCell(run: EvalRun, testCase: SessionCase): string {
+function planCell<C extends EvalCase, P extends { rationale: string }>(
+    suite: EvalSuite<C, P>,
+    run: EvalRun<P>,
+    testCase: C,
+): string {
     const results = run.results.filter((result) => result.caseName === testCase.name)
     const result = results.find((entry) => entry.plan !== null)
     if (!result?.plan) return results[0]?.providerError ? 'error del proveedor' : 'sin plan válido'
 
-    const { plan } = result
-    const lines = testCase.context.exercises.flatMap((exercise) => [
-        `**${exercise.name}**`,
-        ...plan.sets.filter((set) => set.entryId === exercise.entryId).map(formatSet),
-    ])
-
-    return [...lines, '', `_${plan.rationale}_`].map(cell).join('<br>')
+    return [...suite.describe(testCase, result.plan), '', `_${result.plan.rationale}_`].map(cell).join('<br>')
 }
 
 function problemsCell(run: EvalRun, caseName: string): string {
@@ -86,10 +72,14 @@ export function describeVerdict({ delta, margin, verdict }: Comparison): string 
 }
 
 /** The whole comparison as Markdown: verdict, numbers, and both plans side by side. */
-export function renderReport(a: EvalRun, b: EvalRun, cases: readonly SessionCase[]): string {
+export function renderReport<C extends EvalCase, P extends { rationale: string }>(
+    suite: EvalSuite<C, P>,
+    a: EvalRun<P>,
+    b: EvalRun<P>,
+): string {
     const comparison = compareRuns(a, b)
-    const sa = summarise(a)
-    const sb = summarise(b)
+    const sa = summarise(a, suite.topLoads)
+    const sb = summarise(b, suite.topLoads)
     const rulesA = failuresByRule(a)
     const rulesB = failuresByRule(b)
     const percent = (value: number | null) => (value === null ? '—' : `${(value * 100).toFixed(1)} %`)
@@ -133,7 +123,7 @@ export function renderReport(a: EvalRun, b: EvalRun, cases: readonly SessionCase
     ]
 
     for (const entry of comparison.cases) {
-        const testCase = cases.find((candidate) => candidate.name === entry.caseName)
+        const testCase = suite.cases.find((candidate) => candidate.name === entry.caseName)
         if (!testCase) continue
         lines.push(
             '',
@@ -143,7 +133,7 @@ export function renderReport(a: EvalRun, b: EvalRun, cases: readonly SessionCase
             '',
             `| ${a.label} | ${b.label} |`,
             '|---|---|',
-            `| ${planCell(a, testCase)} | ${planCell(b, testCase)} |`,
+            `| ${planCell(suite, a, testCase)} | ${planCell(suite, b, testCase)} |`,
             `| **Fallos:** ${problemsCell(a, testCase.name)} | **Fallos:** ${problemsCell(b, testCase.name)} |`,
         )
     }

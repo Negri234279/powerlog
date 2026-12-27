@@ -86,7 +86,7 @@ async function main(): Promise<void> {
             ...lift,
             lastTrainedAt: new Date(lift.lastTrainedAt),
         }))
-        const context: MesocycleDesignContext = { catalog, strength }
+        const context: MesocycleDesignContext = { catalog, strength, muscleVolume: [], today: new Date() }
         const { request } = fixture
 
         const system: LlmSystemBlock[] = [

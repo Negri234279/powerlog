@@ -6,6 +6,7 @@ import type {
     SessionPlanContext,
     TrainingBlockContext,
 } from '../../../../shared/contracts/session-plan-context'
+import type { EvalCase } from '../shared/suite'
 
 /** What a coach would insist on for one exercise. Absent = no opinion. */
 export interface ExerciseExpectation {
@@ -19,21 +20,13 @@ export interface ExerciseExpectation {
     technique?: 'required' | 'forbidden'
 }
 
-/** One invented athlete on one day. No real user data goes in here. */
-export interface SessionCase {
-    name: string
-    /** What the case is testing, for whoever reads the report. */
-    why: string
+/** One invented athlete on one day. */
+export interface SessionCase extends EvalCase {
     context: SessionPlanContext
     extraInfo: string | null
     /** By exercise name. */
     expect: Record<string, ExerciseExpectation>
     maxTotalSets?: number
-    /**
-     * Kept out of the default run. Only looked at to confirm an improvement found
-     * on the others: tuning against these would make them worthless.
-     */
-    reserved?: boolean
 }
 
 const TODAY = new Date('2026-06-15T09:00:00.000Z')
