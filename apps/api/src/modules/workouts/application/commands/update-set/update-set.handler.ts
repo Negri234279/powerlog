@@ -14,6 +14,7 @@ import {
     type WorkoutSessionView,
     toWorkoutSessionView,
 } from '../../queries/get-workout-session/get-workout-session.handler'
+import { parseTechnique } from '../../set-technique'
 import { requireManageableSession } from '../../require-manageable-session'
 import { UpdateSetCommand } from './update-set.command'
 
@@ -47,6 +48,7 @@ export class UpdateSetHandler implements ICommandHandler<UpdateSetCommand, Worko
         if (raw.rir !== undefined) fields.rir = raw.rir === null ? null : RirVO.create(raw.rir)
         if (raw.outcome !== undefined) fields.outcome = raw.outcome
         if (raw.notes !== undefined) fields.notes = raw.notes
+        if (raw.technique !== undefined) fields.technique = parseTechnique(raw.technique, unit)
 
         session.updateSet(command.entryId, command.setId, fields, this.clock.now())
 

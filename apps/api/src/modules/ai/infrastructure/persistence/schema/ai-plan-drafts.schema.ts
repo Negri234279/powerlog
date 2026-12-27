@@ -4,6 +4,7 @@ import {
     doublePrecision,
     index,
     integer,
+    jsonb,
     pgEnum,
     pgTable,
     primaryKey,
@@ -13,6 +14,7 @@ import {
     uuid,
 } from 'drizzle-orm/pg-core'
 
+import type { PrescribedTechnique } from '../../../../../shared/contracts/prescribed-technique'
 import { PLAN_DRAFT_STATUSES } from '../../../domain/value-objects/plan-draft-status.vo'
 import { aiProviderEnum } from './ai-provider-configs.schema'
 
@@ -80,6 +82,7 @@ export const aiPlanDraftSets = pgTable(
         rpe: doublePrecision('rpe'),
         rir: integer('rir'),
         notes: text('notes'),
+        technique: jsonb('technique').$type<PrescribedTechnique>(),
     },
     (table) => [primaryKey({ columns: [table.draftId, table.entryId, table.order] })],
 )

@@ -16,15 +16,28 @@ import type { ModelPrice } from '../../domain/pricing/model-price'
  */
 const PRICES: Record<AiProvider, Record<string, ModelPrice>> = {
     anthropic: {
+        // Checked against the pricing page on 2026-12-27. `cacheRead` is set only where
+        // the model's cache-hit rate is below the usual 0.1× of the input price.
+        'claude-fable-5-2': { inputUsdPerMTok: 8, outputUsdPerMTok: 40, cacheReadUsdPerMTok: 0.2 },
+        'claude-mythos-5-2': { inputUsdPerMTok: 8, outputUsdPerMTok: 40, cacheReadUsdPerMTok: 0.2 },
+        'claude-fable-5-1': { inputUsdPerMTok: 10, outputUsdPerMTok: 50, cacheReadUsdPerMTok: 0.25 },
+        'claude-mythos-5-1': { inputUsdPerMTok: 10, outputUsdPerMTok: 50, cacheReadUsdPerMTok: 0.25 },
         'claude-fable-5': { inputUsdPerMTok: 10, outputUsdPerMTok: 50 },
         'claude-mythos-5': { inputUsdPerMTok: 10, outputUsdPerMTok: 50 },
+        'claude-opus-5-6': { inputUsdPerMTok: 4, outputUsdPerMTok: 20, cacheReadUsdPerMTok: 0.2 },
+        'claude-opus-5-5': { inputUsdPerMTok: 4, outputUsdPerMTok: 20, cacheReadUsdPerMTok: 0.2 },
         'claude-opus-5': { inputUsdPerMTok: 5, outputUsdPerMTok: 25 },
         'claude-opus-4-8': { inputUsdPerMTok: 5, outputUsdPerMTok: 25 },
         'claude-opus-4-7': { inputUsdPerMTok: 5, outputUsdPerMTok: 25 },
         'claude-opus-4-6': { inputUsdPerMTok: 5, outputUsdPerMTok: 25 },
         'claude-opus-4-5': { inputUsdPerMTok: 5, outputUsdPerMTok: 25 },
-        'claude-sonnet-5': { inputUsdPerMTok: 3, outputUsdPerMTok: 15 },
+        'claude-sonnet-5-6': { inputUsdPerMTok: 2, outputUsdPerMTok: 10, cacheReadUsdPerMTok: 0.1 },
+        'claude-sonnet-5-5': { inputUsdPerMTok: 2, outputUsdPerMTok: 10, cacheReadUsdPerMTok: 0.1 },
+        'claude-sonnet-5': { inputUsdPerMTok: 2, outputUsdPerMTok: 10 },
         'claude-sonnet-4-6': { inputUsdPerMTok: 3, outputUsdPerMTok: 15 },
+        // Prompts up to 100K tokens. Longer ones cost 0.50 / 2.50, which is not modelled:
+        // the plans this app asks for stay far below that.
+        'claude-haiku-5-5': { inputUsdPerMTok: 0.1, outputUsdPerMTok: 0.5 },
         'claude-haiku-4-5': { inputUsdPerMTok: 1, outputUsdPerMTok: 5 },
     },
     openai: {

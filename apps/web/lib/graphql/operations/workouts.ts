@@ -44,6 +44,9 @@ export const WorkoutSessionFieldsFragment = graphql(`
                 e1rmKg
                 outcome
                 notes
+                technique {
+                    ...SetTechniqueFields
+                }
             }
         }
     }
@@ -188,6 +191,9 @@ export const ExerciseSessionHistoryDocument = graphql(`
                 rir
                 e1rmKg
                 notes
+                technique {
+                    ...SetTechniqueFields
+                }
             }
         }
     }

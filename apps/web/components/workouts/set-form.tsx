@@ -11,8 +11,10 @@ import {
     validatePlanned,
     validateScalar,
 } from '@/lib/workouts/planned-validation'
+import { type TechniqueDraft, techniqueErrors } from '@/lib/workouts/set-technique'
 import { Input, Select } from '@/components/ui/field'
 import { TrackedButton } from '@/components/ui/tracked'
+import { TechniqueEditor } from './technique-editor'
 
 /** How the set went, as the form models it — `pending` rather than a null. */
 export type OutcomeValue = 'pending' | 'success' | 'failed'
@@ -33,6 +35,7 @@ export interface SetValues {
     rpe: number | null
     rir: number | null
     outcome: OutcomeValue
+    technique: TechniqueDraft | null
 }
 
 type Intensity = 'none' | 'rpe' | 'rir'
@@ -51,6 +54,7 @@ const EMPTY: SetValues = {
     rpe: null,
     rir: null,
     outcome: 'pending',
+    technique: null,
 }
 
 function parseNum(value: string): number | null {
@@ -206,6 +210,7 @@ export function SetForm({
     )
     const [plannedIntensityValue, setPlannedIntensityValue] = useState(start.plannedRpe ?? start.plannedRir ?? '')
     const [outcome, setOutcome] = useState<OutcomeValue>(start.outcome ?? 'pending')
+    const [technique, setTechnique] = useState(start.technique)
     // Per-field client validation messages. A field validates on blur; Save
     // re-checks every field at once so the whole set's problems surface together.
     const [errors, setErrors] = useState<Record<string, string>>({})
@@ -263,7 +268,7 @@ export function SetForm({
 
         // Check every field up front and surface all problems together, rather than
         // letting the back-end reject one at a time.
-        const found: Record<string, string> = {}
+        const found = techniqueErrors(technique, units)
         for (const key of FIELD_KEYS) {
             const message = checkField(key)
             if (message) found[key] = message
@@ -282,6 +287,7 @@ export function SetForm({
             rpe: intensity === 'rpe' ? value : null,
             rir: intensity === 'rir' ? value : null,
             outcome,
+            technique,
         })
     }
 
@@ -383,6 +389,17 @@ export function SetForm({
                     onBlur={() => validateOnBlur('plannedIntensity')}
                     error={errors['plannedIntensity']}
                     range
+                />
+            </FieldRow>
+
+            <FieldRow label={t('techniqueLabel')}>
+                <TechniqueEditor
+                    analyticsId={`${analyticsId}-technique`}
+                    mode="both"
+                    units={units}
+                    value={technique}
+                    onChange={setTechnique}
+                    errors={errors}
                 />
             </FieldRow>
 

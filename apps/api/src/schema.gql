@@ -382,6 +382,20 @@ type AiDraftHistoryPage {
   nextCursor: String
 }
 
+type AiDraftSegment {
+  """
+  Mesocycles only: % of the main load. The weight is null while the main one is.
+  """
+  loadPct: Float
+  plannedReps: Int
+
+  """Null = same as the main weight, unless `loadPct` is given."""
+  plannedWeightKg: Float
+
+  """Pause before this segment, in seconds."""
+  restSeconds: Int
+}
+
 type AiDraftSummary {
   """
   The athlete a coach designed for; null on session drafts and on the caller’s own blocks.
@@ -417,6 +431,12 @@ type AiDraftSummary {
   """
   title: String
   updatedAt: DateTime!
+}
+
+type AiDraftTechnique {
+  """dropset | rest_pause | myo_reps | cluster | partials | forced_reps"""
+  kind: String!
+  segments: [AiDraftSegment!]!
 }
 
 type AiGeneration {
@@ -546,6 +566,7 @@ type AiMesocycleDraftSet {
   plannedWeightKg: Float
   rir: Int
   rpe: Float
+  technique: AiDraftTechnique
 }
 
 type AiModel {
@@ -599,6 +620,7 @@ type AiPlanDraftSet {
   plannedWeightKg: Float
   rir: Int
   rpe: Float
+  technique: AiDraftTechnique
 }
 
 type AiProviderConfig {
@@ -869,6 +891,7 @@ input CompleteSetInput {
   rpe: Float
   sessionId: ID!
   setId: ID!
+  technique: PerformedTechniqueInput
 
   """Weight unit of the inputs: kg | lb (default kg)."""
   unit: String
@@ -1012,6 +1035,7 @@ type ExerciseHistorySet {
   reps: Int!
   rir: Int
   rpe: Float
+  technique: SetTechnique
   weightKg: Float!
 }
 
@@ -1168,6 +1192,7 @@ input LogSetInput {
   """RPE 0–10 in half-point steps."""
   rpe: Float
   sessionId: ID!
+  technique: SetTechniqueInput
 
   """Weight unit of the inputs: kg | lb (default kg)."""
   unit: String
@@ -1250,6 +1275,7 @@ type MesocycleDaySet {
   plannedWeightKg: FloatRange
   rir: IntRange
   rpe: FloatRange
+  technique: SetTechnique
 }
 
 input MesocycleDaySetInput {
@@ -1270,6 +1296,7 @@ input MesocycleDaySetInput {
   Target RPE 0–10 in half-point steps. A number or a range: "5" or "5-8".
   """
   rpe: String
+  technique: SetTechniqueInput
 
   """Weight unit of the inputs: kg | lb (default kg)."""
   unit: String
@@ -1847,6 +1874,24 @@ type PendingInvitation {
   coachUsername: String!
   createdAt: DateTime!
   id: ID!
+}
+
+input PerformedSegmentInput {
+  """Performed reps."""
+  reps: Int
+
+  """Performed weight; null = same as the main one."""
+  weight: Float
+}
+
+input PerformedTechniqueInput {
+  """
+  dropset | rest_pause | myo_reps | cluster | partials | forced_reps. Ignored when the set was planned with one.
+  """
+  kind: String!
+
+  """In order; matched by position to the planned ones."""
+  segments: [PerformedSegmentInput!]!
 }
 
 type PlanEntitlements {
@@ -2466,6 +2511,54 @@ input SetAiProviderTaskModelInput {
   provider: String!
 }
 
+type SetSegment {
+  plannedReps: IntRange
+
+  """Null = same as the main weight."""
+  plannedWeightKg: FloatRange
+
+  """Performed; null while not done."""
+  reps: Int
+
+  """Pause before this segment, in seconds."""
+  restSeconds: Int
+
+  """Performed. Null = same as the main weight."""
+  weightKg: Float
+}
+
+input SetSegmentInput {
+  """A number or a range: "5" or "5-8"."""
+  plannedReps: String
+
+  """Null = same as the main weight. A number or a range: "5" or "5-8"."""
+  plannedWeight: String
+
+  """Performed reps."""
+  reps: Int
+
+  """Pause before this segment, in seconds."""
+  restSeconds: Int
+
+  """Performed weight; null = same as the main one."""
+  weight: Float
+}
+
+type SetTechnique {
+  """dropset | rest_pause | myo_reps | cluster | partials | forced_reps"""
+  kind: String!
+  segments: [SetSegment!]!
+}
+
+"""
+Weights in the unit of the set. Templates and mesocycles ignore the performed values.
+"""
+input SetTechniqueInput {
+  """dropset | rest_pause | myo_reps | cluster | partials | forced_reps"""
+  kind: String!
+  segments: [SetSegmentInput!]!
+}
+
 input SetUserAdminInput {
   isAdmin: Boolean!
   userId: ID!
@@ -2555,6 +2648,7 @@ input TemplateSetInput {
   Target RPE 0–10 in half-point steps. A number or a range: "5" or "5-8".
   """
   rpe: String
+  technique: SetTechniqueInput
 
   """Weight unit of the inputs: kg | lb (default kg)."""
   unit: String
@@ -2721,6 +2815,7 @@ input UpdateSetInput {
   rpe: Float
   sessionId: ID!
   setId: ID!
+  technique: SetTechniqueInput
 
   """Weight unit of the inputs: kg | lb (default kg)."""
   unit: String
@@ -2835,6 +2930,7 @@ type WorkoutSet {
   reps: Int
   rir: Int
   rpe: Float
+  technique: SetTechnique
   weightKg: Float
 }
 
@@ -2870,6 +2966,7 @@ type WorkoutTemplateSet {
   plannedWeightKg: FloatRange
   rir: IntRange
   rpe: FloatRange
+  technique: SetTechnique
 }
 
 type WorkoutTemplateSummary {

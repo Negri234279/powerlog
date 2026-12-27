@@ -1,5 +1,6 @@
-import { doublePrecision, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core'
+import { doublePrecision, integer, jsonb, pgTable, text, uuid } from 'drizzle-orm/pg-core'
 
+import type { SetTechniqueView } from '../../../application/set-technique'
 import { workoutTemplateExercises } from './workout-template-exercises.schema'
 
 /**
@@ -25,4 +26,5 @@ export const workoutTemplateSets = pgTable('workout_template_sets', {
     rirMin: integer('rir_min'),
     rirMax: integer('rir_max'),
     notes: text('notes'),
+    technique: jsonb('technique').$type<SetTechniqueView>(),
 })

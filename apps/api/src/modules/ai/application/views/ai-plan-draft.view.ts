@@ -1,3 +1,4 @@
+import type { PrescribedTechnique } from '../../../../shared/contracts/prescribed-technique'
 import type { AiPlanDraftAggregate } from '../../domain/entities/ai-plan-draft.entity'
 
 export interface AiPlanDraftSetView {
@@ -8,6 +9,7 @@ export interface AiPlanDraftSetView {
     rpe: number | null
     rir: number | null
     notes: string | null
+    technique: PrescribedTechnique | null
 }
 
 export interface AiPlanDraftMessageView {

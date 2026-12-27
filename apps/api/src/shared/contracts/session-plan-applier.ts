@@ -1,3 +1,5 @@
+import type { PrescribedTechnique } from './prescribed-technique'
+
 /**
  * Cross-module write contract: lets the AI module hand an accepted plan back to
  * workouts, which is the authority on it. The implementation dispatches an
@@ -20,6 +22,8 @@ export interface PrescribedSet {
     plannedReps: number | null
     rpe: number | null
     rir: number | null
+    /** What was proposed is what gets written: null leaves (or makes) a plain set. */
+    technique: PrescribedTechnique | null
     /** Short rationale the athlete sees on the set; null leaves the note alone. */
     notes: string | null
 }

@@ -24,12 +24,14 @@ import { formatSessionDate, todayLocalIso } from '@/lib/format-date'
 import { useDateFromToday } from '@/lib/hooks/use-today'
 import { backParam } from '@/lib/workouts/back-param'
 import { formatRange, groupByWeek } from '@/lib/workouts/period'
+import { formatPerformedSegments, formatPlannedSegments } from '@/lib/workouts/set-technique'
 import { useHistoryFilters } from '@/lib/workouts/use-history-filters'
 import { formatRange as formatTargetRange, formatWeightRange } from '@/lib/range'
 import { formatWeight, type Units, unitsOf } from '@/lib/units'
 import { EditSessionModal } from '@/components/workouts/edit-session-modal'
 import { HistoryFilterBar } from '@/components/workouts/history-filter-bar'
 import { PeriodNavigator } from '@/components/workouts/period-navigator'
+import { TechniqueBadge } from '@/components/workouts/technique-badge'
 import { WeekHeading } from '@/components/workouts/week-heading'
 import { type SelectedTemplate, TemplateBrowseModal, TemplateCombobox } from '@/components/workouts/template-select'
 import { ConfirmModal } from '@/components/ui/confirm-modal'
@@ -87,6 +89,17 @@ function SetLine({ set, units }: { set: WorkoutSetData; units: Units }) {
             <span className="text-text">
                 {main ?? '—'}
                 {!hasActual && main !== null ? <span className="text-text-faint"> · {t('plannedSuffix')}</span> : null}
+                {set.technique ? (
+                    <>
+                        {' '}
+                        <TechniqueBadge kind={set.technique.kind} />
+                        <span className="block text-xs text-text-dim">
+                            {hasActual
+                                ? formatPerformedSegments(set.technique, units)
+                                : formatPlannedSegments(set.technique, units)}
+                        </span>
+                    </>
+                ) : null}
             </span>
             {hasActual && hasPlanned ? (
                 <span className="font-mono text-xs text-text-faint">

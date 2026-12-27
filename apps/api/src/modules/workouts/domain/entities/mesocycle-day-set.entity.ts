@@ -2,6 +2,7 @@ import { ConflictingIntensityError } from '../errors/workouts.errors'
 import type { RepsRangeVO } from '../value-objects/reps-range.vo'
 import type { RirRangeVO } from '../value-objects/rir-range.vo'
 import type { RpeRangeVO } from '../value-objects/rpe-range.vo'
+import type { SetTechniqueVO } from '../value-objects/set-technique.vo'
 import type { WeightRangeVO } from '../value-objects/weight-range.vo'
 
 export interface MesocycleDaySetProps {
@@ -14,6 +15,8 @@ export interface MesocycleDaySetProps {
     rpe: RpeRangeVO | null
     rir: RirRangeVO | null
     notes: string | null
+    /** High-intensity technique with its planned segments; null for a plain set. */
+    technique: SetTechniqueVO | null
 }
 
 /** Mutable fields when creating a programmed set (`order`, `id` are managed). */
@@ -23,6 +26,7 @@ export interface MesocycleDaySetFields {
     rpe?: RpeRangeVO | null
     rir?: RirRangeVO | null
     notes?: string | null
+    technique?: SetTechniqueVO | null
 }
 
 function assertSingleIntensity(rpe: RpeRangeVO | null, rir: RirRangeVO | null): void {
@@ -51,6 +55,7 @@ export class MesocycleDaySetEntity {
             rpe: input.rpe ?? null,
             rir: input.rir ?? null,
             notes: input.notes ?? null,
+            technique: input.technique ?? null,
         })
     }
 
@@ -84,5 +89,9 @@ export class MesocycleDaySetEntity {
 
     get notes(): string | null {
         return this.props.notes
+    }
+
+    get technique(): SetTechniqueVO | null {
+        return this.props.technique
     }
 }

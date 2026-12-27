@@ -72,6 +72,15 @@ export class ExerciseEntryNotFoundError extends WorkoutsError {
     }
 }
 
+/** Too many segments in a high-intensity set, or an impossible pause between them. */
+export class InvalidSetTechniqueError extends WorkoutsError {
+    readonly code = 'INVALID_SET_TECHNIQUE'
+
+    constructor() {
+        super('A set can have up to 10 extra segments, with pauses of up to 600 seconds.')
+    }
+}
+
 /** A reorder must list every entry of the session exactly once. */
 export class ExerciseOrderMismatchError extends WorkoutsError {
     readonly code = 'EXERCISE_ORDER_MISMATCH'

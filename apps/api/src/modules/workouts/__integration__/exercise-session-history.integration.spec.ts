@@ -72,6 +72,7 @@ describe('Exercise session history (integration)', () => {
                 rir: null,
                 e1rmKg: expect.closeTo(119.58, 2),
                 notes: null,
+                technique: null,
             },
             {
                 plannedWeightKgMin: null,
@@ -84,6 +85,7 @@ describe('Exercise session history (integration)', () => {
                 rir: 2,
                 e1rmKg: expect.closeTo(114, 2),
                 notes: 'backoff',
+                technique: null,
             },
         ])
     })

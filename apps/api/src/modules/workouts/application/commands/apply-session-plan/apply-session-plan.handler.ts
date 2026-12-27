@@ -12,6 +12,7 @@ import { RpeRangeVO } from '../../../domain/value-objects/rpe-range.vo'
 import { WeightRangeVO } from '../../../domain/value-objects/weight-range.vo'
 import { Clock } from '../../ports/clock.port'
 import { IdGenerator } from '../../ports/id-generator.port'
+import { fromPrescribedTechnique } from '../../set-technique'
 import { requireManageableSession } from '../../require-manageable-session'
 
 /**
@@ -55,13 +56,15 @@ export class ApplySessionPlanHandler implements ICommandHandler<ApplySessionPlan
         const now = this.clock.now()
         for (const [entryId, prescriptions] of groupByEntry(command.sets)) {
             // Existing sets in position order; entities keep them sorted already.
-            const existing = session.entries.find((entry) => entry.id === entryId)!.sets.map((set) => set.id)
+            const existing = [...session.entries.find((entry) => entry.id === entryId)!.sets]
 
             for (const prescribed of prescriptions) {
-                const targetSetId = existing[prescribed.order - 1]
+                const target = existing[prescribed.order - 1]
 
-                if (targetSetId) {
-                    session.updateSet(entryId, targetSetId, fieldsOf(prescribed), now)
+                if (target) {
+                    const { technique, ...fields } = fieldsOf(prescribed)
+                    // A set already done keeps its segments: they hold what was lifted.
+                    session.updateSet(entryId, target.id, target.outcome ? fields : { ...fields, technique }, now)
                 } else {
                     // `addSet` appends and assigns the next order itself; the
                     // prescriptions are sorted, so positions line up.
@@ -99,6 +102,7 @@ function fieldsOf(prescribed: PrescribedSet): WorkoutSetFields {
         // athlete will feel, so this never touches the performed rpe/rir.
         plannedRpe: prescribed.rpe === null ? null : RpeRangeVO.create(prescribed.rpe),
         plannedRir: prescribed.rir === null ? null : RirRangeVO.create(prescribed.rir),
+        technique: fromPrescribedTechnique(prescribed.technique),
     }
     // `undefined` leaves the athlete's own note alone; a string replaces it.
     if (prescribed.notes !== null) fields.notes = prescribed.notes

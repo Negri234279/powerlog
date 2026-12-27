@@ -3,6 +3,12 @@ import { z } from 'zod'
 
 import { SET_OUTCOMES } from '../../domain/set-outcome'
 import { RANGE_DESCRIPTION, rangeText } from './range-input'
+import {
+    PerformedTechniqueInput,
+    SetTechniqueInput,
+    performedTechniqueSchema,
+    setTechniqueSchema,
+} from './set-technique.input'
 
 const uuid = z.string().uuid()
 const notes = z.string().trim().max(2000).nullable().optional()
@@ -97,6 +103,7 @@ const setFields = {
     plannedReps: rangeText,
     plannedRpe: rangeText,
     plannedRir: rangeText,
+    technique: setTechniqueSchema,
 }
 
 @InputType()
@@ -133,6 +140,9 @@ class SetFieldsInput {
 
     @Field(() => String, { nullable: true })
     notes?: string | null
+
+    @Field(() => SetTechniqueInput, { nullable: true })
+    technique?: SetTechniqueInput | null
 }
 
 @InputType()
@@ -208,6 +218,9 @@ export class CompleteSetInput {
 
     @Field(() => String, { nullable: true })
     notes?: string | null
+
+    @Field(() => PerformedTechniqueInput, { nullable: true })
+    technique?: PerformedTechniqueInput
 }
 
 export const completeSetSchema = z.object({
@@ -216,4 +229,5 @@ export const completeSetSchema = z.object({
     setId: uuid,
     outcome: z.enum(SET_OUTCOMES),
     ...performedFields,
+    technique: performedTechniqueSchema,
 })

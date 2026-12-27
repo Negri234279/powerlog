@@ -38,9 +38,28 @@ describe('parsePlanResponse', () => {
                 rpe: 8,
                 rir: null,
                 notes: 'top set',
+                technique: null,
             },
-            { entryId: 'entry-1', order: 2, plannedWeightKg: 90, plannedReps: 5, rpe: null, rir: 2, notes: 'back-off' },
-            { entryId: 'entry-2', order: 1, plannedWeightKg: 60, plannedReps: 5, rpe: 8, rir: null, notes: 'top set' },
+            {
+                entryId: 'entry-1',
+                order: 2,
+                plannedWeightKg: 90,
+                plannedReps: 5,
+                rpe: null,
+                rir: 2,
+                notes: 'back-off',
+                technique: null,
+            },
+            {
+                entryId: 'entry-2',
+                order: 1,
+                plannedWeightKg: 60,
+                plannedReps: 5,
+                rpe: 8,
+                rir: null,
+                notes: 'top set',
+                technique: null,
+            },
         ])
     })
 
@@ -75,6 +94,7 @@ describe('parsePlanResponse', () => {
             rpe: null,
             rir: null,
             notes: null,
+            technique: null,
         })
     })
 
@@ -138,5 +158,46 @@ describe('parsePlanResponse', () => {
         expect(() => parsePlanResponse(answer(rogue), EXPECTED)).toThrow(
             expect.objectContaining({ message: expect.stringContaining('"nope"') }),
         )
+    })
+
+    describe('high-intensity techniques', () => {
+        const withTechnique = (technique: unknown, main: Record<string, unknown> = {}) =>
+            parsePlanResponse(answer(bothExercises([set({ weightKg: 100, technique, ...main })])), EXPECTED).sets[0]
+                ?.technique
+        const drops = (...weights: (number | null)[]) => ({
+            kind: 'dropset',
+            segments: weights.map((weightKg) => ({ weightKg, reps: 8, restSeconds: 0 })),
+        })
+
+        it('takes the segments, reading a zero pause as none', () => {
+            expect(withTechnique(drops(80, 60))).toEqual({
+                kind: 'dropset',
+                segments: [
+                    { plannedWeightKg: 80, plannedReps: 8, restSeconds: null },
+                    { plannedWeightKg: 60, plannedReps: 8, restSeconds: null },
+                ],
+            })
+        })
+
+        it('lets a pause technique leave the weight out: it is the main one', () => {
+            const technique = withTechnique({ kind: 'rest_pause', segments: [{ reps: 3, restSeconds: 15 }] })
+
+            expect(technique?.segments).toEqual([{ plannedWeightKg: null, plannedReps: 3, restSeconds: 15 }])
+        })
+
+        it.each([
+            ['an unknown technique', { kind: 'giant_set', segments: [{ reps: 5 }] }],
+            ['no segments', { kind: 'dropset', segments: [] }],
+            ['a segment without reps', { kind: 'rest_pause', segments: [{ restSeconds: 15 }] }],
+            ['a drop that does not get lighter', drops(80, 80)],
+            ['a first drop as heavy as the main set', drops(100)],
+            ['a drop without weight', drops(null)],
+        ])('rejects %s', (_case, technique) => {
+            expect(() => withTechnique(technique)).toThrow(ModelAnswerRejection)
+        })
+
+        it('accepts drops without weights when the main set has none either', () => {
+            expect(withTechnique(drops(null), { weightKg: null })?.kind).toBe('dropset')
+        })
     })
 })

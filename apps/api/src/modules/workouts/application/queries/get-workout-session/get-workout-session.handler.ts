@@ -6,6 +6,7 @@ import { WorkoutSessionRepository } from '../../../domain/repositories/workout-s
 import type { SetOutcome } from '../../../domain/set-outcome'
 import type { WorkoutStatus } from '../../../domain/workout-status'
 import { type RangeView, toRangeView } from '../../range-view'
+import { type SetTechniqueView, toTechniqueView } from '../../set-technique'
 import { requireManageableSession } from '../../require-manageable-session'
 import { GetWorkoutSessionQuery } from './get-workout-session.query'
 
@@ -27,6 +28,7 @@ export interface WorkoutSetView {
     e1rmKg: number | null
     outcome: SetOutcome | null
     notes: string | null
+    technique: SetTechniqueView | null
 }
 
 export interface ExerciseEntryView {
@@ -82,6 +84,7 @@ export function toWorkoutSessionView(session: WorkoutSessionAggregate): WorkoutS
                 e1rmKg: set.e1rmKg,
                 outcome: set.outcome,
                 notes: set.notes,
+                technique: toTechniqueView(set.technique),
             })),
         })),
     }

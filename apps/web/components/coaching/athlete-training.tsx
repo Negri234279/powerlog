@@ -11,9 +11,11 @@ import { formatRange as formatTargetRange, formatWeightRange } from '@/lib/range
 import { formatWeight, type Units } from '@/lib/units'
 import { backParam } from '@/lib/workouts/back-param'
 import { formatRange, groupByWeek } from '@/lib/workouts/period'
+import { formatPerformedSegments, formatPlannedSegments } from '@/lib/workouts/set-technique'
 import { useHistoryFilters } from '@/lib/workouts/use-history-filters'
 import { HistoryFilterBar } from '@/components/workouts/history-filter-bar'
 import { PeriodNavigator } from '@/components/workouts/period-navigator'
+import { TechniqueBadge } from '@/components/workouts/technique-badge'
 import { WeekHeading } from '@/components/workouts/week-heading'
 import { ChevronDown, Pencil } from '@/components/ui/icons'
 import { QueryError } from '@/components/ui/query-error'
@@ -104,6 +106,17 @@ function SessionPanel({
                                             {main ?? '—'}
                                             {!logged && main !== null ? (
                                                 <span className="text-text-faint"> · {t('plannedSuffix')}</span>
+                                            ) : null}
+                                            {set.technique ? (
+                                                <>
+                                                    {' '}
+                                                    <TechniqueBadge kind={set.technique.kind} />
+                                                    <span className="block text-xs text-text-dim">
+                                                        {logged
+                                                            ? formatPerformedSegments(set.technique, units)
+                                                            : formatPlannedSegments(set.technique, units)}
+                                                    </span>
+                                                </>
                                             ) : null}
                                         </span>
                                         {intensity ? <span className="text-text-dim">{intensity}</span> : null}

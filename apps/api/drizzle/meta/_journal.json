@@ -491,6 +491,20 @@
       "when": 1785421311843,
       "tag": "0069_colorful_jack_power",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1798386908282,
+      "tag": "0070_set_techniques",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1798388275031,
+      "tag": "0071_ai_draft_techniques",
+      "breakpoints": true
     }
   ]
 }

@@ -594,7 +594,34 @@
         "previousSessions": "Previous sessions",
         "showMoreSessions": "Show more",
         "historyLoadError": "Couldn’t load history.",
-        "noPrevious": "No previous sessions logged yet."
+        "noPrevious": "No previous sessions logged yet.",
+        "techniqueLabel": "High intensity",
+        "techniqueNone": "None",
+        "techniqueAdd": "High-intensity set",
+        "techniqueRemove": "Remove high intensity",
+        "technique": {
+            "dropset": "Dropset",
+            "rest_pause": "Rest-pause",
+            "myo_reps": "Myo-reps",
+            "cluster": "Cluster",
+            "partials": "Partials",
+            "forced_reps": "Forced reps"
+        },
+        "techniqueHint": {
+            "dropset": "Lower the weight and keep going without rest.",
+            "rest_pause": "Short pause, then on with the same weight.",
+            "myo_reps": "After the activation set, mini-sets with very short pauses.",
+            "cluster": "The set, split into blocks with short pauses.",
+            "partials": "At failure, partial range reps.",
+            "forced_reps": "At failure, assisted reps."
+        },
+        "segment": "Segment {index}",
+        "addSegment": "Add segment",
+        "removeSegment": "Remove segment {index}",
+        "sameWeight": "same",
+        "restLabel": "Rest",
+        "restSeconds": "Rest in seconds",
+        "errRest": "The pause goes from 0 to 600 seconds."
     },
     "aiHistory": {
         "title": "AI history",

@@ -15,6 +15,7 @@ export const planDraftSet = (overrides: Partial<PlanDraftSet> = {}): PlanDraftSe
     rpe: 8,
     rir: null,
     notes: null,
+    technique: null,
     ...overrides,
 })
 

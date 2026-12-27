@@ -7,6 +7,7 @@ import { RirRangeVO } from '../domain/value-objects/rir-range.vo'
 import { RpeRangeVO } from '../domain/value-objects/rpe-range.vo'
 import type { WeightUnit } from '../domain/value-objects/weight.vo'
 import { WeightRangeVO } from '../domain/value-objects/weight-range.vo'
+import { type SetTechniqueRaw, parseProgrammedTechnique } from './set-technique'
 
 /**
  * Raw mesocycle content from presentation. Every planned target arrives in the
@@ -21,6 +22,7 @@ export interface MesocycleDaySetRaw {
     rpe?: string | null
     rir?: string | null
     notes?: string | null
+    technique?: SetTechniqueRaw | null
 }
 
 export interface MesocycleDayExerciseRaw {
@@ -99,6 +101,7 @@ export async function buildMesocycleContent(
                             rpe: set.rpe != null ? RpeRangeVO.parse(set.rpe) : null,
                             rir: set.rir != null ? RirRangeVO.parse(set.rir) : null,
                             notes: set.notes ?? null,
+                            technique: parseProgrammedTechnique(set.technique, unit),
                         }
                     }),
                 })),
@@ -134,6 +137,7 @@ export function contentOf(mesocycle: MesocycleAggregate, startDate?: Date | null
                         rpe: set.rpe,
                         rir: set.rir,
                         notes: set.notes,
+                        technique: set.technique,
                     })),
                 })),
             })),

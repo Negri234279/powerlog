@@ -1,3 +1,4 @@
+import { fromTechniqueView, toTechniqueView } from '../../../application/set-technique'
 import { TemplateExerciseEntity } from '../../../domain/entities/template-exercise.entity'
 import { TemplateSetEntity } from '../../../domain/entities/template-set.entity'
 import { type TemplateScope, WorkoutTemplateAggregate } from '../../../domain/entities/workout-template.entity'
@@ -50,6 +51,7 @@ export const WorkoutTemplateMapper = {
                     rirMin: set.rir?.min.value ?? null,
                     rirMax: set.rir?.max.value ?? null,
                     notes: set.notes,
+                    technique: toTechniqueView(set.technique),
                 })
             }
         }
@@ -99,6 +101,7 @@ export const WorkoutTemplateMapper = {
                         rpe: rangeFromColumns(setRow.rpeMin, setRow.rpeMax, (min, max) => RpeRangeVO.create(min, max)),
                         rir: rangeFromColumns(setRow.rirMin, setRow.rirMax, (min, max) => RirRangeVO.create(min, max)),
                         notes: setRow.notes,
+                        technique: fromTechniqueView(setRow.technique),
                     }),
                 ),
             }),

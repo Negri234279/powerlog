@@ -1,12 +1,14 @@
 import { epleyOneRepMax } from '../e1rm'
 import { ConflictingIntensityError } from '../errors/workouts.errors'
 import type { SetOutcome } from '../set-outcome'
+import type { SetTechniqueKind } from '../../../../shared/set-technique'
 import type { RepsRangeVO } from '../value-objects/reps-range.vo'
 import type { RepsVO } from '../value-objects/reps.vo'
 import type { RirRangeVO } from '../value-objects/rir-range.vo'
 import type { RirVO } from '../value-objects/rir.vo'
 import type { RpeRangeVO } from '../value-objects/rpe-range.vo'
 import type { RpeVO } from '../value-objects/rpe.vo'
+import { type PerformedSegment, SetTechniqueVO } from '../value-objects/set-technique.vo'
 import type { WeightRangeVO } from '../value-objects/weight-range.vo'
 import type { WeightVO } from '../value-objects/weight.vo'
 
@@ -30,6 +32,8 @@ export interface WorkoutSetProps {
     /** How the set went; `null` until the athlete marks it done. */
     outcome: SetOutcome | null
     notes: string | null
+    /** High-intensity technique with its extra segments; null for a plain set. */
+    technique: SetTechniqueVO | null
 }
 
 /**
@@ -49,6 +53,14 @@ export interface WorkoutSetFields {
     rir?: RirVO | null
     outcome?: SetOutcome | null
     notes?: string | null
+    technique?: SetTechniqueVO | null
+}
+
+/** What was done in a set's extra segments. */
+export interface PerformedTechnique {
+    /** Only used when the set had no technique: an improvised dropset. */
+    kind: SetTechniqueKind
+    segments: readonly PerformedSegment[]
 }
 
 function deriveE1rm(weight: WeightVO | null, reps: RepsVO | null): number | null {
@@ -92,6 +104,7 @@ export class WorkoutSetEntity {
             e1rmKg: deriveE1rm(weight, reps),
             outcome: input.outcome ?? null,
             notes: input.notes ?? null,
+            technique: input.technique ?? null,
         })
     }
 
@@ -111,6 +124,7 @@ export class WorkoutSetEntity {
         if (fields.rir !== undefined) this.props.rir = fields.rir
         if (fields.outcome !== undefined) this.props.outcome = fields.outcome
         if (fields.notes !== undefined) this.props.notes = fields.notes
+        if (fields.technique !== undefined) this.props.technique = fields.technique
 
         assertSingleIntensity(this.props.plannedRpe, this.props.plannedRir)
         assertSingleIntensity(this.props.rpe, this.props.rir)
@@ -121,9 +135,13 @@ export class WorkoutSetEntity {
     /**
      * Record how the set went, together with what was actually performed. A
      * failed set needn't carry numbers: failing can mean the lift never went up.
+     * A planned technique keeps its kind and targets, like the planned weight does.
      */
-    markOutcome(outcome: SetOutcome, fields: WorkoutSetFields = {}): void {
-        this.update({ ...fields, outcome })
+    markOutcome(outcome: SetOutcome, fields: WorkoutSetFields = {}, performed?: PerformedTechnique): void {
+        const technique = performed
+            ? (this.props.technique ?? SetTechniqueVO.create(performed.kind, [])).perform(performed.segments)
+            : undefined
+        this.update({ ...fields, technique, outcome })
     }
 
     setOrder(order: number): void {
@@ -180,5 +198,18 @@ export class WorkoutSetEntity {
 
     get notes(): string | null {
         return this.props.notes
+    }
+
+    get technique(): SetTechniqueVO | null {
+        return this.props.technique
+    }
+
+    /** Reps and kilos of the extra segments; the set still counts as one. */
+    get extraReps(): number {
+        return this.props.technique?.extraReps ?? 0
+    }
+
+    get extraVolumeKg(): number {
+        return this.props.technique?.extraVolumeKg(this.props.weight) ?? 0
     }
 }

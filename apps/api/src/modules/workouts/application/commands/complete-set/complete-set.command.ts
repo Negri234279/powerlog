@@ -1,4 +1,5 @@
 import type { SetOutcome } from '../../../domain/set-outcome'
+import type { SetTechniqueKind } from '../../../../../shared/set-technique'
 
 /**
  * What the athlete actually did, in `unit` (default kg). Deliberately narrower
@@ -14,6 +15,8 @@ export interface PerformedSetRaw {
     rpe?: number | null
     rir?: number | null
     notes?: string | null
+    /** What was done in the extra segments, in order. */
+    technique?: { kind: SetTechniqueKind; segments: { weight?: number | null; reps?: number | null }[] }
 }
 
 /** Mark a set done (success or failed), logging what was actually performed. */

@@ -6,6 +6,13 @@ import { useState } from 'react'
 import { type WorkoutSetData, useLogSet, useRemoveSet, useUpdateSet } from '@/lib/graphql/hooks/use-workouts'
 import { formatRange, formatWeightRange } from '@/lib/range'
 import { formatWeight, kgTo, type Units } from '@/lib/units'
+import {
+    draftOfTechnique,
+    formatPerformedSegments,
+    formatPlannedSegments,
+    plannedTechnique,
+    techniqueInput,
+} from '@/lib/workouts/set-technique'
 import { ConfirmModal } from '@/components/ui/confirm-modal'
 import { Check } from '@/components/ui/icons'
 import { Menu, type MenuItem } from '@/components/ui/menu'
@@ -13,6 +20,7 @@ import { TrackedButton } from '@/components/ui/tracked'
 import { CompleteSetModal } from './complete-set-modal'
 import { SetForm, type OutcomeValue, type SetValues } from './set-form'
 import { SetNote } from './set-note'
+import { TechniqueBadge } from './technique-badge'
 
 function intensitySuffix(set: WorkoutSetData): string {
     if (set.rpe !== null) return ` @${set.rpe}`
@@ -77,7 +85,13 @@ export function SetRow({
     // still log what you actually did.
     function onDuplicate() {
         if (duplicate.isPending) return
-        duplicate.mutate({ sessionId, entryId, ...plannedSeed(set, units), unit: units })
+        duplicate.mutate({
+            sessionId,
+            entryId,
+            ...plannedSeed(set, units),
+            technique: techniqueInput(draftOfTechnique(plannedTechnique(set.technique), units)),
+            unit: units,
+        })
     }
 
     function onEdit(v: SetValues) {
@@ -94,6 +108,7 @@ export function SetRow({
                 reps: v.reps,
                 rpe: v.rpe,
                 rir: v.rir,
+                technique: techniqueInput(v.technique),
                 // `pending` is the API's null: the edit is where a set goes back to unmarked.
                 outcome: v.outcome === 'pending' ? null : v.outcome,
                 unit: units,
@@ -125,6 +140,7 @@ export function SetRow({
             rpe: set.rpe,
             rir: set.rir,
             outcome: (set.outcome ?? 'pending') as OutcomeValue,
+            technique: draftOfTechnique(set.technique, units),
         }
 
         return (
@@ -146,6 +162,9 @@ export function SetRow({
     const hasPlanned =
         set.plannedWeightKg !== null || set.plannedReps !== null || set.plannedRpe !== null || set.plannedRir !== null
 
+    const segmentsDone = set.technique ? formatPerformedSegments(set.technique, units) : ''
+    const segmentsPlanned = set.technique ? formatPlannedSegments(set.technique, units) : ''
+
     return (
         <li className="flex items-center gap-3 py-2.5 font-mono text-sm tabular-nums">
             <span className="w-5 self-start pt-0.5 text-text-faint">{index + 1}</span>
@@ -156,7 +175,18 @@ export function SetRow({
                     {formatWeight(set.weightKg, units)}
                     <span className={done ? 'opacity-70' : 'text-text-faint'}> × {set.reps ?? '—'}</span>
                     <span className={done ? 'opacity-70' : 'text-text-dim'}>{intensitySuffix(set)}</span>
+                    {set.technique ? (
+                        <>
+                            {' '}
+                            <TechniqueBadge kind={set.technique.kind} />
+                        </>
+                    ) : null}
                 </div>
+                {segmentsDone ? (
+                    <div className={outcomeTone(set.outcome)}>
+                        <span className="opacity-70">→ {segmentsDone}</span>
+                    </div>
+                ) : null}
                 {hasPlanned ? (
                     <div className="text-xs text-text-faint">
                         <span className="mr-1.5 text-[10px] uppercase tracking-widest">{t('planPrefix')}</span>
@@ -165,6 +195,7 @@ export function SetRow({
                         {plannedIntensitySuffix(set)}
                     </div>
                 ) : null}
+                {segmentsPlanned ? <div className="text-xs text-text-faint">→ {segmentsPlanned}</div> : null}
                 {set.notes ? <SetNote>{set.notes}</SetNote> : null}
             </div>
             {set.e1rmKg !== null ? (

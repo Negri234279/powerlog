@@ -28,6 +28,9 @@ export const AiPlanDraftFieldsFragment = graphql(`
             rpe
             rir
             notes
+            technique {
+                ...AiDraftTechniqueFields
+            }
         }
         messages {
             id

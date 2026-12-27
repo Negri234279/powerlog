@@ -50,6 +50,9 @@ export const MesocycleFieldsFragment = graphql(`
                             max
                         }
                         notes
+                        technique {
+                            ...SetTechniqueFields
+                        }
                     }
                 }
             }

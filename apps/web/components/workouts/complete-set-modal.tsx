@@ -9,10 +9,17 @@ import { type WorkoutSetData, useCompleteSet } from '@/lib/graphql/hooks/use-wor
 import { formatRange, formatWeightRange, rangeMin } from '@/lib/range'
 import { kgTo, type Units } from '@/lib/units'
 import { type PlannedField, scalarErrorKey, validateScalar } from '@/lib/workouts/planned-validation'
+import {
+    formatPlannedSegments,
+    performedSeed,
+    performedTechniqueInput,
+    techniqueErrors,
+} from '@/lib/workouts/set-technique'
 import { FormError } from '@/components/ui/form-error'
 import { Input, Select } from '@/components/ui/field'
 import { Modal } from '@/components/ui/modal'
 import { TrackedButton } from '@/components/ui/tracked'
+import { TechniqueEditor } from './technique-editor'
 
 type Outcome = 'success' | 'failed'
 type Intensity = 'none' | 'rpe' | 'rir'
@@ -116,6 +123,7 @@ export function CompleteSetModal({
     const [reps, setReps] = useState(start.reps)
     const [intensity, setIntensity] = useState<Intensity>(start.intensity)
     const [intensityValue, setIntensityValue] = useState(start.intensityValue)
+    const [technique, setTechnique] = useState(() => performedSeed(set.technique, units))
     const [error, setError] = useState<string | null>(null)
     // Per-field client validation messages. Performed values are single numbers,
     // validated on blur and all together on submit before the mutation runs.
@@ -151,7 +159,7 @@ export function CompleteSetModal({
         event.preventDefault()
         setError(null)
 
-        const found: Record<string, string> = {}
+        const found = techniqueErrors(technique, units)
         for (const key of ['weight', 'reps', 'intensity'] as const) {
             const message = checkField(key)
             if (message) found[key] = message
@@ -170,6 +178,7 @@ export function CompleteSetModal({
                 reps: parseNum(reps),
                 rpe: intensity === 'rpe' ? value : null,
                 rir: intensity === 'rir' ? value : null,
+                technique: performedTechniqueInput(technique),
                 unit: units,
             })
             onClose()
@@ -285,6 +294,26 @@ export function CompleteSetModal({
                             ) : null}
                         </label>
                     ) : null}
+                </div>
+
+                <div className="space-y-1.5">
+                    <span className="block font-mono text-[10px] uppercase tracking-widest text-text-dim">
+                        {t('techniqueLabel')}
+                    </span>
+                    {set.technique && formatPlannedSegments(set.technique, units) ? (
+                        <p className="font-mono text-xs tabular-nums text-text-dim">
+                            {t('planPrefix')} {formatPlannedSegments(set.technique, units)}
+                        </p>
+                    ) : null}
+                    <TechniqueEditor
+                        analyticsId="set-complete-technique"
+                        mode="performed"
+                        units={units}
+                        value={technique}
+                        onChange={setTechnique}
+                        errors={errors}
+                        planned={set.technique !== null}
+                    />
                 </div>
 
                 <FormError error={error} />

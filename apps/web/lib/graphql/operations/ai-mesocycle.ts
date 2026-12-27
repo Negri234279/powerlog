@@ -38,6 +38,9 @@ export const AiMesocycleDraftFieldsFragment = graphql(`
                     rpe
                     rir
                     notes
+                    technique {
+                        ...AiDraftTechniqueFields
+                    }
                 }
             }
         }
@@ -66,6 +69,9 @@ export const AiMesocycleDraftFieldsFragment = graphql(`
                         rpe
                         rir
                         notes
+                        technique {
+                            ...AiDraftTechniqueFields
+                        }
                     }
                 }
             }

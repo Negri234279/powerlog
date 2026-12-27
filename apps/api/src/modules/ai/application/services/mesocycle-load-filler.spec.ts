@@ -45,6 +45,25 @@ describe('fillMesocycleLoads', () => {
         expect(firstSetWeight(filled)).toBe(145)
     })
 
+    it('derives the segments from the main load, and leaves them open without one', () => {
+        const technique: DraftMesocycleSet['technique'] = {
+            kind: 'dropset',
+            segments: [
+                { loadPct: 80, plannedWeightKg: null, plannedReps: 8, restSeconds: null },
+                { loadPct: null, plannedWeightKg: null, plannedReps: 5, restSeconds: null },
+            ],
+        }
+        const weights = (slug: string) =>
+            fillMesocycleLoads(
+                daysWith(slug, [set({ technique })]),
+                catalog,
+                strength,
+            )[0]?.exercises[0]?.sets[0]?.technique?.segments.map((segment) => segment.plannedWeightKg)
+
+        expect(weights('low-bar-squat')).toEqual([115, null]) // 145 × 0.8 = 116
+        expect(weights('bench-press')).toEqual([null, null])
+    })
+
     it('leaves the weight null for a lift the athlete has no e1RM on', () => {
         const filled = fillMesocycleLoads(daysWith('bench-press', [set()]), catalog, strength)
 

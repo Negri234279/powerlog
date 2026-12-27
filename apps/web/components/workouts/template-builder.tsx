@@ -14,6 +14,8 @@ import {
     useWorkoutTemplate,
 } from '@/lib/graphql/hooks/use-workout-templates'
 import { unitsOf } from '@/lib/units'
+import { newKey } from '@/lib/workouts/draft-key'
+import { techniqueErrors, techniqueInput } from '@/lib/workouts/set-technique'
 import {
     fieldKey,
     fieldSpec,
@@ -27,7 +29,7 @@ import { UpgradeGate, isPlanRefusal } from '@/components/billing/upgrade-gate'
 import { FormError } from '@/components/ui/form-error'
 import { Plus } from '@/components/ui/icons'
 import { TrackedButton } from '@/components/ui/tracked'
-import { type DraftExercise, type DraftSet, draftFromTemplate, emptySet, newKey, textOrNull } from './template-draft'
+import { type DraftExercise, type DraftSet, draftFromTemplate, emptySet, textOrNull } from './template-draft'
 import { ExerciseCard } from './template-exercise-card'
 import { ExercisePicker } from './exercise-picker'
 import { ExerciseReorder, ReorderButton } from './exercise-reorder'
@@ -115,6 +117,7 @@ export function TemplateBuilder({
 
         for (const exercise of draft) {
             for (const set of exercise.sets) {
+                Object.assign(found, techniqueErrors(set.technique, units))
                 for (const field of SET_FIELDS) {
                     const spec = fieldSpec(set, field)
                     if (!spec) continue
@@ -249,6 +252,7 @@ export function TemplateBuilder({
                     rpe: set.intensityKind === 'rpe' ? textOrNull(set.intensity) : null,
                     rir: set.intensityKind === 'rir' ? textOrNull(set.intensity) : null,
                     notes: set.notes.trim() === '' ? null : set.notes.trim(),
+                    technique: techniqueInput(set.technique),
                 })),
             })),
         }

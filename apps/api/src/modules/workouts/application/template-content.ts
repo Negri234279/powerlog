@@ -7,6 +7,7 @@ import { RpeRangeVO } from '../domain/value-objects/rpe-range.vo'
 import { TemplateNameVO } from '../domain/value-objects/template-name.vo'
 import type { WeightUnit } from '../domain/value-objects/weight.vo'
 import { WeightRangeVO } from '../domain/value-objects/weight-range.vo'
+import { type SetTechniqueRaw, parseProgrammedTechnique } from './set-technique'
 
 /**
  * Raw template content from presentation. Every planned target arrives in the
@@ -21,6 +22,7 @@ export interface TemplateSetRaw {
     rpe?: string | null
     rir?: string | null
     notes?: string | null
+    technique?: SetTechniqueRaw | null
 }
 
 export interface TemplateExerciseRaw {
@@ -66,6 +68,7 @@ export async function buildTemplateContent(
                     rpe: set.rpe != null ? RpeRangeVO.parse(set.rpe) : null,
                     rir: set.rir != null ? RirRangeVO.parse(set.rir) : null,
                     notes: set.notes ?? null,
+                    technique: parseProgrammedTechnique(set.technique, unit),
                 }
             }),
         })),

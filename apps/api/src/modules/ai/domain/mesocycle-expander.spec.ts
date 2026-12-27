@@ -141,4 +141,34 @@ describe('expandMicrocycles', () => {
         // Week 2 is the second WORKING week (week 1 was a deload), so step = 1 → +10%.
         expect(firstExercise(weeks[2]!).sets[0]?.plannedWeightKg).toBe(110)
     })
+
+    describe('high-intensity sets', () => {
+        const technique: DraftMesocycleSet['technique'] = {
+            kind: 'dropset',
+            segments: [{ loadPct: 80, plannedWeightKg: 120, plannedReps: 8, restSeconds: null }],
+        }
+        const template = templateWith('squat', [set(), set({ order: 2, technique })])
+
+        it('keeps the drop in proportion as the load climbs', () => {
+            const weeks = expandMicrocycles(template, progression({ weeklyIntensityStepPct: 5 }), 3, context())
+
+            const last = firstExercise(weeks[2]!).sets[1]!
+            expect(last.plannedWeightKg).toBe(165)
+            expect(last.technique?.segments[0]?.plannedWeightKg).toBe(132.5) // 165 × 0.8 = 132
+        })
+
+        it('adds plain sets before the finisher instead of multiplying it', () => {
+            const weeks = expandMicrocycles(template, progression({ weeklySetIncrement: 1 }), 3, context())
+
+            const sets = firstExercise(weeks[2]!).sets
+            expect(sets.map((s) => s.technique?.kind ?? null)).toEqual([null, null, null, 'dropset'])
+            expect(sets.map((s) => s.order)).toEqual([1, 2, 3, 4])
+        })
+
+        it('drops the technique on a deload week', () => {
+            const weeks = expandMicrocycles(template, progression({ deloadWeeks: [1] }), 2, context())
+
+            expect(firstExercise(weeks[1]!).sets.some((s) => s.technique)).toBe(false)
+        })
+    })
 })

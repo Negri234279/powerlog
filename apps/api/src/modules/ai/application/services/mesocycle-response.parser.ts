@@ -9,6 +9,7 @@ import {
 } from '../../domain/entities/ai-mesocycle-draft.entity'
 import { MAX_RATIONALE_LENGTH } from './mesocycle-prompt.service'
 import { ModelAnswerRejection, parseJsonObject } from './model-answer'
+import { assertDropsDescend, mesocycleTechniqueSchema } from './technique-answer'
 
 const { daysPerWeek, exercisesPerDay, setsPerExercise } = MESOCYCLE_DRAFT_LIMITS
 
@@ -20,6 +21,7 @@ const setSchema = z.object({
     rpe: z.number().min(1).max(10).nullish(),
     rir: z.number().int().min(0).max(10).nullish(),
     note: z.string().max(200).nullish(),
+    technique: mesocycleTechniqueSchema,
 })
 
 const exerciseSchema = z.object({
@@ -131,6 +133,13 @@ export function parseMesocycleResponse(
                             )
                         }
 
+                        if (set.technique?.kind === 'dropset') {
+                            assertDropsDescend(`set ${index + 1} of "${exercise.slug}"`, [
+                                100,
+                                ...set.technique.segments.map((segment) => segment.loadPct),
+                            ])
+                        }
+
                         return {
                             order: index + 1,
                             // Filled by the backend from the athlete's e1RM; the
@@ -140,6 +149,17 @@ export function parseMesocycleResponse(
                             rpe,
                             rir,
                             notes: set.note ?? null,
+                            technique: set.technique
+                                ? {
+                                      kind: set.technique.kind,
+                                      segments: set.technique.segments.map((segment) => ({
+                                          plannedWeightKg: null,
+                                          plannedReps: segment.reps,
+                                          restSeconds: segment.restSeconds,
+                                          loadPct: segment.loadPct === 100 ? null : (segment.loadPct ?? null),
+                                      })),
+                                  }
+                                : null,
                         }
                     }),
                 }

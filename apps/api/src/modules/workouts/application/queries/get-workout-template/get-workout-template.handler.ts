@@ -3,6 +3,7 @@ import { type IQueryHandler, QueryHandler } from '@nestjs/cqrs'
 import type { WorkoutTemplateAggregate } from '../../../domain/entities/workout-template.entity'
 import { WorkoutTemplateRepository } from '../../../domain/repositories/workout-template.repository'
 import { type RangeView, toRangeView } from '../../range-view'
+import { type SetTechniqueView, toTechniqueView } from '../../set-technique'
 import { requireOwnedTemplate } from '../../require-owned-template'
 import { GetWorkoutTemplateQuery } from './get-workout-template.query'
 
@@ -15,6 +16,7 @@ export interface TemplateSetView {
     rpe: RangeView | null
     rir: RangeView | null
     notes: string | null
+    technique: SetTechniqueView | null
 }
 
 export interface TemplateExerciseView {
@@ -56,6 +58,7 @@ export function toWorkoutTemplateView(template: WorkoutTemplateAggregate): Worko
                 rpe: toRangeView(set.rpe),
                 rir: toRangeView(set.rir),
                 notes: set.notes,
+                technique: toTechniqueView(set.technique),
             })),
         })),
     }

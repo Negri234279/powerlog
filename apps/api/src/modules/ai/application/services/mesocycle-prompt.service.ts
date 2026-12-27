@@ -4,6 +4,7 @@ import type {
     MesocycleDesignContext,
 } from '../../../../shared/contracts/mesocycle-design-context'
 import { MESOCYCLE_DRAFT_LIMITS, type MesocycleDraftProposal } from '../../domain/entities/ai-mesocycle-draft.entity'
+import { techniqueRules } from './technique-answer'
 import { SESSION_DURATION, WEEKLY_SETS_PER_MUSCLE } from './programming-rules.config'
 
 /** The most characters the model's rationale may run to. See the system prompt. */
@@ -46,6 +47,9 @@ Volume and balance:
 - Lead every day with its heaviest compound movement; never open a day with an arms or core isolation exercise.
 - Keep any single day realistic: under about ${MAX_SESSION_MINUTES} minutes of work once rest between sets is counted.
 
+${techniqueRules('"loadPct", the % of the main set\'s load (null = same load); the system computes the kilograms. In a dropset every segment needs a "loadPct" lower than the one before, e.g. 80 then 60.')}
+- Deload weeks drop the techniques on their own, and added weekly sets are always plain.
+
 Progression — you design ONE template week; the system expands it into every week of the block from a "progression" object you return. Do not write the other weeks yourself.
 - "model": "linear_percent" (the load climbs a fixed % each week), "double_progression" (reps climb first, then load), or "rpe_ramp" (the intensity climbs).
 - "weeklyIntensityStepPct": how much the working load climbs each non-deload week, e.g. 2.5. Use 0 for no load progression.
@@ -78,8 +82,12 @@ Answer with exactly this shape:
           "slug": "<a slug from the catalog>",
           "notes": null,
           "sets": [
-            { "reps": 5, "rpe": 8, "rir": null, "note": "top set" },
-            { "reps": 8, "rpe": null, "rir": 2, "note": null }
+            { "reps": 5, "rpe": 8, "rir": null, "note": "top set", "technique": null },
+            { "reps": 8, "rpe": null, "rir": 2, "note": null, "technique": null },
+            {
+              "reps": 10, "rpe": 9, "rir": null, "note": "finisher",
+              "technique": { "kind": "dropset", "segments": [{ "loadPct": 75, "reps": 8, "restSeconds": null }] }
+            }
           ]
         }
       ]
@@ -172,6 +180,16 @@ export function buildMesocycleRefinePrompt(request: string, proposal: MesocycleD
                     rpe: set.rpe,
                     rir: set.rir,
                     note: set.notes,
+                    technique: set.technique
+                        ? {
+                              kind: set.technique.kind,
+                              segments: set.technique.segments.map((segment) => ({
+                                  loadPct: segment.loadPct,
+                                  reps: segment.plannedReps,
+                                  restSeconds: segment.restSeconds,
+                              })),
+                          }
+                        : null,
                 })),
             })),
         })),

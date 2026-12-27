@@ -102,6 +102,12 @@ export class GetSessionPlanContextHandler implements IQueryHandler<
                 rir: set.rir,
                 e1rmKg: set.e1rmKg,
                 notes: set.notes,
+                technique: set.technique && {
+                    kind: set.technique.kind,
+                    segments: set.technique.segments.flatMap(({ weightKg, reps }) =>
+                        reps === null ? [] : [{ weightKg, reps }],
+                    ),
+                },
             })),
         }))
 
@@ -122,6 +128,14 @@ export class GetSessionPlanContextHandler implements IQueryHandler<
                 rpe: set.rpe?.value ?? null,
                 rir: set.rir?.value ?? null,
                 notes: set.notes,
+                technique: set.technique && {
+                    kind: set.technique.kind,
+                    segments: set.technique.segments.map((segment) => ({
+                        plannedWeightKg: segment.plannedWeight?.min.value ?? null,
+                        plannedReps: segment.plannedReps?.min.value ?? null,
+                        restSeconds: segment.restSeconds,
+                    })),
+                },
             })),
             history,
         }

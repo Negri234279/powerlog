@@ -6,7 +6,7 @@ import {
 import type { SetOutcome } from '../set-outcome'
 import type { WorkoutStatus } from '../workout-status'
 import { ExerciseEntryEntity } from './exercise-entry.entity'
-import type { WorkoutSetEntity, WorkoutSetFields } from './workout-set.entity'
+import type { PerformedTechnique, WorkoutSetEntity, WorkoutSetFields } from './workout-set.entity'
 
 export interface WorkoutSessionProps {
     id: string
@@ -115,8 +115,15 @@ export class WorkoutSessionAggregate {
      * Mark a set done (success or failed), logging what was performed. Going back
      * to pending is an edit like any other (`updateSet` with a null outcome).
      */
-    completeSet(entryId: string, setId: string, outcome: SetOutcome, fields: WorkoutSetFields, now: Date): void {
-        this.requireSet(entryId, setId).markOutcome(outcome, fields)
+    completeSet(
+        entryId: string,
+        setId: string,
+        outcome: SetOutcome,
+        fields: WorkoutSetFields,
+        now: Date,
+        technique?: PerformedTechnique,
+    ): void {
+        this.requireSet(entryId, setId).markOutcome(outcome, fields, technique)
         this.touch(now)
     }
 

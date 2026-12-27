@@ -15,6 +15,7 @@ import {
     type WorkoutSessionView,
     toWorkoutSessionView,
 } from '../../queries/get-workout-session/get-workout-session.handler'
+import { parseTechnique } from '../../set-technique'
 import { requireManageableSession } from '../../require-manageable-session'
 import { LogSetCommand } from './log-set.command'
 
@@ -44,6 +45,7 @@ export class LogSetHandler implements ICommandHandler<LogSetCommand, WorkoutSess
             rpe: raw.rpe != null ? RpeVO.create(raw.rpe) : null,
             rir: raw.rir != null ? RirVO.create(raw.rir) : null,
             notes: raw.notes ?? null,
+            technique: parseTechnique(raw.technique, unit),
         }
 
         session.addSet(command.entryId, { id: this.ids.uuid(), ...fields }, this.clock.now())

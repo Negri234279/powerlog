@@ -1,6 +1,7 @@
 import type { AthleteStrength, CatalogExercise } from '../../../../shared/contracts/mesocycle-design-context'
 import type { DraftMesocycleDay } from '../../domain/entities/ai-mesocycle-draft.entity'
 import { prescribeLoad } from '../../domain/load-calculator'
+import { withSegmentLoads } from '../../domain/segment-loads'
 
 /**
  * Fills in every set's `plannedWeightKg` from the athlete's e1RM, the target
@@ -27,19 +28,24 @@ export function fillMesocycleLoads(
 
             return {
                 ...exercise,
-                sets: exercise.sets.map((set) => ({
-                    ...set,
-                    plannedWeightKg:
-                        set.plannedReps === null
-                            ? null
-                            : prescribeLoad({
-                                  e1rmKg,
-                                  reps: set.plannedReps,
-                                  rir: set.rir,
-                                  rpe: set.rpe,
-                                  equipment,
-                              }),
-                })),
+                sets: exercise.sets.map((set) =>
+                    withSegmentLoads(
+                        {
+                            ...set,
+                            plannedWeightKg:
+                                set.plannedReps === null
+                                    ? null
+                                    : prescribeLoad({
+                                          e1rmKg,
+                                          reps: set.plannedReps,
+                                          rir: set.rir,
+                                          rpe: set.rpe,
+                                          equipment,
+                                      }),
+                        },
+                        equipment,
+                    ),
+                ),
             }
         }),
     }))

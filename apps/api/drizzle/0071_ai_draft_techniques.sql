@@ -1,0 +1,1 @@
+ALTER TABLE "ai_plan_draft_sets" ADD COLUMN "technique" jsonb;

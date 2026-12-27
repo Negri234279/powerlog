@@ -1,5 +1,7 @@
 import { Field, Float, ID, Int, ObjectType } from '@nestjs/graphql'
 
+import { AiDraftTechniqueType } from './ai-draft-technique.type'
+
 /** A programmed set of the proposed week. Targets only. Weights are kg. */
 @ObjectType('AiMesocycleDraftSet')
 export class AiMesocycleDraftSetType {
@@ -20,6 +22,9 @@ export class AiMesocycleDraftSetType {
 
     @Field(() => String, { nullable: true, description: 'The model’s one-line reason for this set.' })
     notes!: string | null
+
+    @Field(() => AiDraftTechniqueType, { nullable: true })
+    technique?: AiDraftTechniqueType | null
 }
 
 /** One exercise of a training day, already resolved against the catalog. */

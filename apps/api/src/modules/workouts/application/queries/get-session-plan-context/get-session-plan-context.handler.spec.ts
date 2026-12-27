@@ -49,6 +49,7 @@ const historyRow = (): ExerciseSessionHistoryRow => ({
             rir: null,
             e1rmKg: 118.5,
             notes: 'felt smooth',
+            technique: null,
         },
     ],
 })
@@ -120,6 +121,7 @@ describe('GetSessionPlanContextHandler', () => {
                 rpe: null,
                 rir: null,
                 notes: null,
+                technique: null,
             },
         ])
     })

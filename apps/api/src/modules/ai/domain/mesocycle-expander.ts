@@ -6,6 +6,7 @@ import type {
     MesocycleProgression,
 } from './entities/ai-mesocycle-draft.entity'
 import { prescribeLoad, roundToIncrement } from './load-calculator'
+import { withSegmentLoads } from './segment-loads'
 
 /**
  * Expands a template week into the block's microcycles by applying a declarative
@@ -87,7 +88,7 @@ function expandExercise(exercise: DraftMesocycleExercise, params: WeekParams): D
     return {
         ...exercise,
         sets: base.map((set, position) => ({
-            ...progressSet(set, { isDeload, step, progression, equipment, e1rmKg }),
+            ...withSegmentLoads(progressSet(set, { isDeload, step, progression, equipment, e1rmKg }), equipment),
             order: position + 1,
         })),
     }
@@ -103,15 +104,23 @@ function targetSetCount(
     return baseCount
 }
 
-/** Grow (repeat the last set) or shrink the set list to `count`, never below 1. */
+/**
+ * Grow (repeat the last set) or shrink the set list to `count`, never below 1. A
+ * high-intensity finisher is not multiplied: the added sets are plain ones, before it.
+ */
 function resize(sets: readonly DraftMesocycleSet[], count: number): DraftMesocycleSet[] {
     const target = Math.max(1, count)
     if (target <= sets.length) return sets.slice(0, target).map((set) => ({ ...set }))
 
     const last = sets[sets.length - 1]
-    const filler = Array.from({ length: target - sets.length }, () => ({ ...(last as DraftMesocycleSet) }))
+    const filler = Array.from({ length: target - sets.length }, () => ({
+        ...(last as DraftMesocycleSet),
+        technique: null,
+    }))
 
-    return [...sets.map((set) => ({ ...set })), ...filler]
+    const own = sets.map((set) => ({ ...set }))
+
+    return last?.technique ? [...own.slice(0, -1), ...filler, ...own.slice(-1)] : [...own, ...filler]
 }
 
 interface SetParams {
@@ -123,8 +132,10 @@ interface SetParams {
 }
 
 function progressSet(set: DraftMesocycleSet, params: SetParams): DraftMesocycleSet {
-    // A deload holds the base targets and only trims volume (done in the set count).
-    if (params.isDeload || params.step === 0) return { ...set }
+    // A deload holds the base targets, trims volume (done in the set count) and
+    // takes no set past its normal end.
+    if (params.isDeload) return { ...set, technique: null }
+    if (params.step === 0) return { ...set }
 
     switch (params.progression.model) {
         case 'double_progression':

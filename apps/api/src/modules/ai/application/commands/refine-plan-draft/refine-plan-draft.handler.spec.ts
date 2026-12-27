@@ -36,8 +36,26 @@ const revisedPlan = JSON.stringify({
 })
 
 const draftSets = [
-    { entryId: 'entry-1', order: 1, plannedWeightKg: 100, plannedReps: 5, rpe: 8, rir: null, notes: null },
-    { entryId: 'entry-1', order: 2, plannedWeightKg: 90, plannedReps: 8, rpe: null, rir: 2, notes: null },
+    {
+        entryId: 'entry-1',
+        order: 1,
+        plannedWeightKg: 100,
+        plannedReps: 5,
+        rpe: 8,
+        rir: null,
+        notes: null,
+        technique: null,
+    },
+    {
+        entryId: 'entry-1',
+        order: 2,
+        plannedWeightKg: 90,
+        plannedReps: 8,
+        rpe: null,
+        rir: 2,
+        notes: null,
+        technique: null,
+    },
 ]
 
 describe('RefinePlanDraftHandler', () => {
