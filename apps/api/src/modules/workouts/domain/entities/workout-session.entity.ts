@@ -1,4 +1,8 @@
-import { ExerciseEntryNotFoundError, WorkoutSetNotFoundError } from '../errors/workouts.errors'
+import {
+    ExerciseEntryNotFoundError,
+    ExerciseOrderMismatchError,
+    WorkoutSetNotFoundError,
+} from '../errors/workouts.errors'
 import type { SetOutcome } from '../set-outcome'
 import type { WorkoutStatus } from '../workout-status'
 import { ExerciseEntryEntity } from './exercise-entry.entity'
@@ -73,6 +77,21 @@ export class WorkoutSessionAggregate {
         if (index === -1) throw new ExerciseEntryNotFoundError()
         this.props.entries.splice(index, 1)
         this.props.entries.forEach((entry, i) => entry.setOrder(i + 1))
+        this.touch(now)
+    }
+
+    /**
+     * Put the entries in the given order. The list must be the complete set of
+     * entry ids: a partial or stale one (an exercise was added or removed
+     * meanwhile) is rejected rather than guessed at.
+     */
+    reorderEntries(entryIds: readonly string[], now: Date): void {
+        const byId = new Map(this.props.entries.map((entry) => [entry.id, entry]))
+        const reordered = [...new Set(entryIds)].flatMap((id) => byId.get(id) ?? [])
+        if (entryIds.length !== byId.size || reordered.length !== byId.size) throw new ExerciseOrderMismatchError()
+
+        reordered.forEach((entry, i) => entry.setOrder(i + 1))
+        this.props.entries = reordered
         this.touch(now)
     }
 

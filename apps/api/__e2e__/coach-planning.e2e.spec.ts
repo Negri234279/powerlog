@@ -161,6 +161,29 @@ describe('Coach planning via GraphQL', () => {
         expect(history.body.data.workoutHistory.items.map((s: { id: string }) => s.id)).toContain(sessionId)
     })
 
+    it('lets the coach reorder the exercises of a session they planned, and the athlete sees it', async () => {
+        const { coachAccess, athlete } = await linkedCoachAndAthlete()
+        const exerciseId = await anExerciseId(coachAccess)
+        const planned = await gql(
+            `mutation { planWorkoutSession(input: { athleteId: "${athlete.userId}" }) { id } }`,
+            coachAccess,
+        )
+        const sessionId: string = planned.body.data.planWorkoutSession.id
+        const add = `mutation { addExerciseEntry(input: { sessionId: "${sessionId}", exerciseId: "${exerciseId}" }) { entries { id } } }`
+        await gql(add, coachAccess)
+        const added = await gql(add, coachAccess)
+        const [a, b]: string[] = added.body.data.addExerciseEntry.entries.map((e: { id: string }) => e.id)
+
+        const reordered = await gql(
+            `mutation { reorderExerciseEntries(sessionId: "${sessionId}", entryIds: ["${b}", "${a}"]) { id } }`,
+            coachAccess,
+        )
+        expect(reordered.body.errors).toBeUndefined()
+
+        const seen = await gql(`query { workoutSession(id: "${sessionId}") { entries { id } } }`, athlete.access)
+        expect(seen.body.data.workoutSession.entries).toEqual([{ id: b }, { id: a }])
+    })
+
     it('rejects planning for an athlete the coach is not linked to', async () => {
         const coach = await register('lonecoach@example.com')
         const stranger = await register('stranger@example.com')

@@ -19,10 +19,11 @@ import { unitsOf } from '@/lib/units'
 import { AddExercise } from '@/components/workouts/add-exercise'
 import { AiPlanPanel } from '@/components/workouts/ai-plan-panel'
 import { ExerciseEntry } from '@/components/workouts/exercise-entry'
+import { ExerciseReorder } from '@/components/workouts/exercise-reorder'
 import { SessionProgress, entryProgress, sessionProgress } from '@/components/workouts/session-progress'
 import { ConfirmModal } from '@/components/ui/confirm-modal'
 import { FormError } from '@/components/ui/form-error'
-import { Check, Lock, Pencil } from '@/components/ui/icons'
+import { ArrowsUpDown, Check, Lock, Pencil } from '@/components/ui/icons'
 import { MultiSelect } from '@/components/ui/multi-select'
 import { TrackedButton, TrackedLink } from '@/components/ui/tracked'
 import type { BackLink } from '@/components/workouts/back-link'
@@ -57,6 +58,7 @@ export function SessionEditor({ sessionId, back }: { sessionId: string; back: Ba
     const [unlocked, setUnlocked] = useState(false)
     const [confirmingUnlock, setConfirmingUnlock] = useState(false)
     const [confirmingComplete, setConfirmingComplete] = useState(false)
+    const [reordering, setReordering] = useState(false)
 
     const nameById = useMemo(() => {
         const map = new Map<string, string>()
@@ -83,6 +85,7 @@ export function SessionEditor({ sessionId, back }: { sessionId: string; back: Ba
 
     async function onComplete() {
         setConfirmingComplete(false)
+        setReordering(false)
         setActionError(null)
         try {
             await complete.mutateAsync(sessionId)
@@ -136,6 +139,7 @@ export function SessionEditor({ sessionId, back }: { sessionId: string; back: Ba
     const completed = session.status === 'completed'
     const progress = sessionProgress(session)
     const locked = completed && !unlocked
+    const canReorder = !locked && session.entries.length > 1
     const coachPlanned = session.plannedByUserId !== null && session.plannedByUserId !== session.userId
     // Someone else's session ⇒ a coach is programming for that athlete. Everything
     // showing past performance has to read the ATHLETE's history, not the coach's.
@@ -247,7 +251,10 @@ export function SessionEditor({ sessionId, back }: { sessionId: string; back: Ba
                         <TrackedButton
                             analyticsId="session-relock"
                             type="button"
-                            onClick={() => setUnlocked(false)}
+                            onClick={() => {
+                                setUnlocked(false)
+                                setReordering(false)
+                            }}
                             className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm text-text-dim ring-1 ring-hairline transition-colors duration-300 hover:bg-white/[0.04] hover:text-text"
                         >
                             <Lock className="size-4" /> {t('lockSession')}
@@ -279,7 +286,7 @@ export function SessionEditor({ sessionId, back }: { sessionId: string; back: Ba
                     )}
                 </div>
 
-                {session.entries.length > 0 ? (
+                {session.entries.length > 0 && !reordering ? (
                     <div className={cn(aiExpanded ? 'w-full sm:w-auto sm:shrink-0' : 'shrink-0')}>
                         <MultiSelect
                             analyticsId="session-entries-filter-status"
@@ -292,7 +299,31 @@ export function SessionEditor({ sessionId, back }: { sessionId: string; back: Ba
                 ) : null}
             </div>
 
-            <div className="mt-10 space-y-4">
+            {reordering ? (
+                <div className="mt-6">
+                    <ExerciseReorder
+                        sessionId={session.id}
+                        entries={session.entries}
+                        nameOf={(entry) => nameById.get(entry.exerciseId) ?? t('exercise')}
+                        onClose={() => setReordering(false)}
+                    />
+                </div>
+            ) : canReorder ? (
+                <div className="mt-6 flex justify-end">
+                    <TrackedButton
+                        analyticsId="session-reorder-open"
+                        type="button"
+                        onClick={() => setReordering(true)}
+                        className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm text-text-dim ring-1 ring-hairline transition-colors duration-300 hover:bg-white/[0.04] hover:text-text"
+                    >
+                        <ArrowsUpDown className="size-4" /> {t('reorder')}
+                    </TrackedButton>
+                </div>
+            ) : null}
+
+            {/* Hidden, not unmounted, while reordering: folded cards and half-filled
+                set forms are still there afterwards. */}
+            <div className={cn('space-y-4', canReorder ? 'mt-4' : 'mt-10', reordering && 'hidden')}>
                 {session.entries.length === 0 ? (
                     <p className="text-body text-text-dim">{t('noExercisesYet')}</p>
                 ) : visibleEntries.length === 0 ? (

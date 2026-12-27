@@ -72,6 +72,15 @@ export class ExerciseEntryNotFoundError extends WorkoutsError {
     }
 }
 
+/** A reorder must list every entry of the session exactly once. */
+export class ExerciseOrderMismatchError extends WorkoutsError {
+    readonly code = 'EXERCISE_ORDER_MISMATCH'
+
+    constructor() {
+        super('The new order must include every exercise of the session exactly once.')
+    }
+}
+
 export class WorkoutSessionNotFoundError extends WorkoutsError {
     readonly code = 'WORKOUT_SESSION_NOT_FOUND'
 

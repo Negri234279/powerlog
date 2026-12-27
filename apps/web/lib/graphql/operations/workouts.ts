@@ -292,6 +292,14 @@ export const RemoveExerciseEntryDocument = graphql(`
     }
 `)
 
+export const ReorderExerciseEntriesDocument = graphql(`
+    mutation ReorderExerciseEntries($sessionId: ID!, $entryIds: [ID!]!) {
+        reorderExerciseEntries(sessionId: $sessionId, entryIds: $entryIds) {
+            ...WorkoutSessionFields
+        }
+    }
+`)
+
 export const LogSetDocument = graphql(`
     mutation LogSet($input: LogSetInput!) {
         logSet(input: $input) {
