@@ -135,4 +135,24 @@ describe('parseMesocycleResponse', () => {
             expect(() => parse(text)).toThrow(ModelAnswerRejection)
         })
     })
+
+    describe('high-intensity techniques', () => {
+        const withTechnique = (technique: unknown) => {
+            const sets = [{ reps: 10, rpe: 9, rir: null, note: null, technique }]
+            const days = [{ ...day(0), exercises: [{ slug: 'bench-press', notes: null, sets }] }, day(2)]
+
+            return parse(answer({ days })).days[0]?.exercises[0]?.sets[0]?.technique
+        }
+
+        it('keeps the share of the main load and leaves the kilos to the backend', () => {
+            expect(withTechnique({ kind: 'dropset', segments: [{ loadPct: 75, reps: 8 }] })).toEqual({
+                kind: 'dropset',
+                segments: [{ plannedWeightKg: null, plannedReps: 8, restSeconds: null, loadPct: 75 }],
+            })
+        })
+
+        it('rejects a dropset that does not say how far it drops', () => {
+            expect(() => withTechnique({ kind: 'dropset', segments: [{ reps: 8 }] })).toThrow(ModelAnswerRejection)
+        })
+    })
 })

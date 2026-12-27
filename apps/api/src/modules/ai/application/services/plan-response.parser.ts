@@ -2,16 +2,19 @@ import { z } from 'zod'
 
 import type { PlanDraftSet } from '../../domain/entities/ai-plan-draft.entity'
 import { ModelAnswerRejection, parseJsonObject } from './model-answer'
+import { assertDropsDescend, sessionTechniqueSchema } from './technique-answer'
 
 /** More than this per exercise reads as the model looping, not programming. */
 const MAX_SETS_PER_EXERCISE = 8
 
 const setSchema = z.object({
-    weightKg: z.number().positive().max(1000).nullish(),
+    // 0 is bodyweight; null leaves the load open.
+    weightKg: z.number().min(0).max(1000).nullish(),
     reps: z.number().int().min(1).max(100).nullish(),
     rpe: z.number().min(1).max(10).nullish(),
     rir: z.number().int().min(0).max(10).nullish(),
     note: z.string().max(200).nullish(),
+    technique: sessionTechniqueSchema,
 })
 
 const exerciseSchema = z.object({
@@ -67,6 +70,14 @@ export function parsePlanResponse(text: string, expectedEntryIds: readonly strin
                 )
             }
 
+            // Without a main weight there is nothing for the drops to be lighter than.
+            if (set.technique?.kind === 'dropset' && set.weightKg != null) {
+                assertDropsDescend(`set ${index + 1} of "${exercise.entryId}"`, [
+                    set.weightKg,
+                    ...set.technique.segments.map((segment) => segment.weightKg),
+                ])
+            }
+
             sets.push({
                 entryId: exercise.entryId,
                 order: index + 1,
@@ -75,6 +86,16 @@ export function parsePlanResponse(text: string, expectedEntryIds: readonly strin
                 rpe,
                 rir,
                 notes: set.note ?? null,
+                technique: set.technique
+                    ? {
+                          kind: set.technique.kind,
+                          segments: set.technique.segments.map((segment) => ({
+                              plannedWeightKg: segment.weightKg ?? null,
+                              plannedReps: segment.reps,
+                              restSeconds: segment.restSeconds,
+                          })),
+                      }
+                    : null,
             })
         })
     }

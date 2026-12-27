@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 import { MESOCYCLE_STATUSES } from '../../domain/mesocycle-status'
 import { RANGE_DESCRIPTION, rangeText } from './range-input'
+import { SetTechniqueInput, setTechniqueSchema } from './set-technique.input'
 
 const uuid = z.string().uuid()
 const notes = z.string().trim().max(2000).nullable().optional()
@@ -31,6 +32,9 @@ export class MesocycleDaySetInput {
 
     @Field(() => String, { nullable: true })
     notes?: string | null
+
+    @Field(() => SetTechniqueInput, { nullable: true })
+    technique?: SetTechniqueInput | null
 }
 
 const setSchema = z.object({
@@ -40,6 +44,7 @@ const setSchema = z.object({
     rpe: rangeText,
     rir: rangeText,
     notes,
+    technique: setTechniqueSchema,
 })
 
 // ── day exercise ────────────────────────────────────────────────────────

@@ -38,6 +38,19 @@ describe('UpdateSetHandler', () => {
         expect(view.entries[0]!.sets[0]!.e1rmKg).toBeNull()
     })
 
+    it('sets, leaves and swaps the planned intensity', async () => {
+        const { handler } = setup()
+        const edit = async (fields: UpdateSetCommand['fields']) =>
+            (await handler.execute(new UpdateSetCommand('u-1', 's-1', 'e-1', 'set-1', fields))).entries[0]!.sets[0]!
+
+        expect((await edit({ plannedRpe: '8' })).plannedRpe).toEqual({ min: 8, max: 8 })
+        expect((await edit({ weight: 110 })).plannedRpe).toEqual({ min: 8, max: 8 })
+        expect(await edit({ plannedRpe: null, plannedRir: '1-2' })).toMatchObject({
+            plannedRpe: null,
+            plannedRir: { min: 1, max: 2 },
+        })
+    })
+
     it('leaves the outcome alone when the edit does not mention it', async () => {
         const { handler } = setup()
         await handler.execute(new UpdateSetCommand('u-1', 's-1', 'e-1', 'set-1', { outcome: 'success' }))

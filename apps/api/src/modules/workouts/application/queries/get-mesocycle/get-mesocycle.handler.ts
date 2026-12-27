@@ -6,6 +6,7 @@ import type { MesocycleStatus } from '../../../domain/mesocycle-status'
 import { MesocycleRepository } from '../../../domain/repositories/mesocycle.repository'
 import { WorkoutSessionRepository } from '../../../domain/repositories/workout-session.repository'
 import { type RangeView, toRangeView } from '../../range-view'
+import { type SetTechniqueView, toTechniqueView } from '../../set-technique'
 import { requireReadableMesocycle } from '../../require-manageable-mesocycle'
 import { GetMesocycleQuery } from './get-mesocycle.query'
 
@@ -18,6 +19,7 @@ export interface MesocycleDaySetView {
     rpe: RangeView | null
     rir: RangeView | null
     notes: string | null
+    technique: SetTechniqueView | null
 }
 
 export interface MesocycleDayExerciseView {
@@ -98,6 +100,7 @@ export function toMesocycleView(mesocycle: MesocycleAggregate, generatedWeeks: n
                         rpe: toRangeView(set.rpe),
                         rir: toRangeView(set.rir),
                         notes: set.notes,
+                        technique: toTechniqueView(set.technique),
                     })),
                 })),
             })),

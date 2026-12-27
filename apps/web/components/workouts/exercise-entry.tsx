@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn'
 import { type ExerciseEntryData, useLogSet, useRemoveExerciseEntry } from '@/lib/graphql/hooks/use-workouts'
 import { useErrorMessage } from '@/lib/graphql/use-error-message'
 import type { Units } from '@/lib/units'
+import { techniqueInput } from '@/lib/workouts/set-technique'
 import { ConfirmModal } from '@/components/ui/confirm-modal'
 import { ChevronDown, Plus } from '@/components/ui/icons'
 import { TrackedButton } from '@/components/ui/tracked'
@@ -98,6 +99,7 @@ export function ExerciseEntry({
                 reps: values.reps,
                 rpe: values.rpe,
                 rir: values.rir,
+                technique: techniqueInput(values.technique),
                 unit: units,
             },
             {

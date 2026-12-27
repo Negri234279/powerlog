@@ -38,6 +38,21 @@ describe('LogSetHandler', () => {
         expect(set.e1rmKg).toBeCloseTo(119.07, 2)
     })
 
+    it('keeps the planned intensity apart from the performed one', async () => {
+        const { handler } = setup()
+
+        const view = await handler.execute(new LogSetCommand('u-1', 's-1', 'e-1', { plannedRpe: '7-8', rpe: 9 }))
+
+        expect(view.entries[0]!.sets[0]!).toMatchObject({ plannedRpe: { min: 7, max: 8 }, plannedRir: null, rpe: 9 })
+    })
+
+    it('rejects a target carrying both RPE and RIR', async () => {
+        const { handler } = setup()
+        await expect(
+            handler.execute(new LogSetCommand('u-1', 's-1', 'e-1', { plannedRpe: '8', plannedRir: '2' })),
+        ).rejects.toThrow(ConflictingIntensityError)
+    })
+
     it('rejects a set carrying both RPE and RIR', async () => {
         const { handler } = setup()
         await expect(

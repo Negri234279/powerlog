@@ -13,6 +13,7 @@ import {
 } from '@/lib/graphql/hooks/use-workout-templates'
 import { formatRange, formatWeightRange, type RangeValue } from '@/lib/range'
 import { type Units, unitsOf } from '@/lib/units'
+import type { TechniqueData, TechniqueKind } from '@/lib/workouts/set-technique'
 import { Modal } from '@/components/ui/modal'
 import { ChevronDown, Close, Dumbbell, Search } from '@/components/ui/icons'
 import { TrackedButton } from '@/components/ui/tracked'
@@ -289,7 +290,9 @@ function TemplatePreview({ id }: { id: string }) {
                     <p className="mt-0.5 font-mono text-[11px] text-text-faint">
                         {exercise.sets.length === 0
                             ? t('noSets')
-                            : exercise.sets.map((set) => formatSet(set, units)).join('  ·  ')}
+                            : exercise.sets
+                                  .map((set) => formatSet(set, units, (kind) => tw(`technique.${kind}`)))
+                                  .join('  ·  ')}
                     </p>
                 </div>
             ))}
@@ -304,12 +307,15 @@ function formatSet(
         plannedReps: RangeValue | null
         rpe: RangeValue | null
         rir: RangeValue | null
+        technique: TechniqueData | null
     },
     units: Units,
+    techniqueName: (kind: TechniqueKind) => string,
 ): string {
     const weight = set.plannedWeightKg ? `${formatWeightRange(set.plannedWeightKg, units)}${units}` : null
     const reps = set.plannedReps ? formatRange(set.plannedReps) : null
     const core = weight && reps ? `${weight}×${reps}` : reps ? `×${reps}` : (weight ?? '—')
     const intensity = set.rpe ? ` @RPE${formatRange(set.rpe)}` : set.rir ? ` @RIR${formatRange(set.rir)}` : ''
-    return `${core}${intensity}`
+    const technique = set.technique ? ` (${techniqueName(set.technique.kind as TechniqueKind)})` : ''
+    return `${core}${intensity}${technique}`
 }

@@ -14,6 +14,7 @@ import {
     type WorkoutSessionView,
     toWorkoutSessionView,
 } from '../../queries/get-workout-session/get-workout-session.handler'
+import { parsePerformedSegments } from '../../set-technique'
 import { requireManageableSession } from '../../require-manageable-session'
 import { CompleteSetCommand } from './complete-set.command'
 
@@ -48,7 +49,12 @@ export class CompleteSetHandler implements ICommandHandler<CompleteSetCommand, W
         if (raw.rir !== undefined) fields.rir = raw.rir === null ? null : RirVO.create(raw.rir)
         if (raw.notes !== undefined) fields.notes = raw.notes
 
-        session.completeSet(command.entryId, command.setId, command.outcome, fields, this.clock.now())
+        const technique = raw.technique && {
+            kind: raw.technique.kind,
+            segments: parsePerformedSegments(raw.technique.segments, unit),
+        }
+
+        session.completeSet(command.entryId, command.setId, command.outcome, fields, this.clock.now(), technique)
 
         await this.sessions.save(session)
 

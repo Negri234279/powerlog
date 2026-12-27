@@ -1,4 +1,9 @@
-import type { AiMesocycleDraftAggregate, DraftMesocycleDay } from '../../domain/entities/ai-mesocycle-draft.entity'
+import type { PrescribedTechnique } from '../../../../shared/contracts/prescribed-technique'
+import type {
+    AiMesocycleDraftAggregate,
+    DraftMesocycleDay,
+    DraftMesocycleSegment,
+} from '../../domain/entities/ai-mesocycle-draft.entity'
 
 export interface AiMesocycleDraftSetView {
     order: number
@@ -7,6 +12,7 @@ export interface AiMesocycleDraftSetView {
     rpe: number | null
     rir: number | null
     notes: string | null
+    technique?: PrescribedTechnique<DraftMesocycleSegment> | null
 }
 
 export interface AiMesocycleDraftExerciseView {

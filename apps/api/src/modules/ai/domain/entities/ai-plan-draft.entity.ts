@@ -1,3 +1,4 @@
+import type { PrescribedTechnique } from '../../../../shared/contracts/prescribed-technique'
 import { AiPlanDraftNotOpenError } from '../errors/ai-plan.errors'
 import { assertIntensityIsUnambiguous } from '../plan-intensity'
 import type { AiProviderVO } from '../value-objects/ai-provider.vo'
@@ -19,6 +20,7 @@ export interface PlanDraftSet {
     plannedReps: number | null
     rpe: number | null
     rir: number | null
+    technique: PrescribedTechnique | null
     /** The model's one-line reason for this set; null leaves the athlete's note. */
     notes: string | null
 }

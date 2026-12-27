@@ -2,6 +2,7 @@ import { type IQueryHandler, QueryHandler } from '@nestjs/cqrs'
 
 import { ExerciseSessionHistoryReadModel } from '../../ports/exercise-session-history.read-model'
 import type { RangeView } from '../../range-view'
+import type { SetTechniqueView } from '../../set-technique'
 import type { WorkoutStatus } from '../../../domain/workout-status'
 import { GetExerciseSessionHistoryQuery } from './get-exercise-session-history.query'
 
@@ -18,6 +19,7 @@ export interface ExerciseHistorySetView {
     rir: number | null
     e1rmKg: number | null
     notes: string | null
+    technique: SetTechniqueView | null
 }
 
 export interface ExerciseSessionHistoryView {
@@ -63,6 +65,7 @@ export class GetExerciseSessionHistoryHandler implements IQueryHandler<
                 rir: set.rir,
                 e1rmKg: set.e1rmKg,
                 notes: set.notes,
+                technique: set.technique,
             })),
         }))
     }

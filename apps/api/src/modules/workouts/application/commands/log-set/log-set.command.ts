@@ -1,3 +1,5 @@
+import type { SetTechniqueRaw } from '../../set-technique'
+
 /**
  * Raw set fields from presentation. Weights are in `unit` (default kg) and
  * converted to canonical kg by the handler. For `logSet`, absent/null both mean
@@ -11,11 +13,14 @@ export interface SetInputRaw {
     unit?: string | null
     plannedWeight?: string | null
     plannedReps?: string | null
+    plannedRpe?: string | null
+    plannedRir?: string | null
     weight?: number | null
     reps?: number | null
     rpe?: number | null
     rir?: number | null
     notes?: string | null
+    technique?: SetTechniqueRaw | null
 }
 
 export class LogSetCommand {

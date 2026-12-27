@@ -30,6 +30,7 @@ export const SessionPlanContextMother = {
                             rpe: null,
                             rir: null,
                             notes: null,
+                            technique: null,
                         },
                         {
                             setId: 'set-2',
@@ -39,6 +40,7 @@ export const SessionPlanContextMother = {
                             rpe: null,
                             rir: null,
                             notes: null,
+                            technique: null,
                         },
                     ],
                     history: [
@@ -46,7 +48,17 @@ export const SessionPlanContextMother = {
                             performedAt: new Date('2026-01-01T00:00:00.000Z'),
                             sessionNotes: 'slept badly',
                             exerciseNotes: 'belt from set 2',
-                            sets: [{ weightKg: 100, reps: 5, rpe: 8, rir: null, e1rmKg: 116.7, notes: 'felt heavy' }],
+                            sets: [
+                                {
+                                    weightKg: 100,
+                                    reps: 5,
+                                    rpe: 8,
+                                    rir: null,
+                                    e1rmKg: 116.7,
+                                    notes: 'felt heavy',
+                                    technique: null,
+                                },
+                            ],
                         },
                     ],
                 },

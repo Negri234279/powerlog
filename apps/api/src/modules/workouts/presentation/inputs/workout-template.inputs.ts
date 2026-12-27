@@ -2,6 +2,7 @@ import { Field, ID, InputType } from '@nestjs/graphql'
 import { z } from 'zod'
 
 import { RANGE_DESCRIPTION, rangeText } from './range-input'
+import { SetTechniqueInput, setTechniqueSchema } from './set-technique.input'
 
 const uuid = z.string().uuid()
 const notes = z.string().trim().max(2000).nullable().optional()
@@ -29,6 +30,9 @@ export class TemplateSetInput {
 
     @Field(() => String, { nullable: true })
     notes?: string | null
+
+    @Field(() => SetTechniqueInput, { nullable: true })
+    technique?: SetTechniqueInput | null
 }
 
 const templateSetSchema = z.object({
@@ -38,6 +42,7 @@ const templateSetSchema = z.object({
     rpe: rangeText,
     rir: rangeText,
     notes,
+    technique: setTechniqueSchema,
 })
 
 // ── template exercise ───────────────────────────────────────────────────

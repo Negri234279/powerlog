@@ -1,3 +1,4 @@
+import { fromTechniqueView, toTechniqueView } from '../../../application/set-technique'
 import { ExerciseEntryEntity } from '../../../domain/entities/exercise-entry.entity'
 import { WorkoutSessionAggregate } from '../../../domain/entities/workout-session.entity'
 import { WorkoutSetEntity } from '../../../domain/entities/workout-set.entity'
@@ -59,6 +60,9 @@ export const WorkoutSessionMapper = {
                     e1rmKg: set.e1rmKg,
                     outcome: set.outcome,
                     notes: set.notes,
+                    technique: toTechniqueView(set.technique),
+                    extraVolumeKg: set.extraVolumeKg,
+                    extraReps: set.extraReps,
                 })
             }
         }
@@ -121,6 +125,7 @@ export const WorkoutSessionMapper = {
                         e1rmKg: setRow.e1rmKg,
                         outcome: setRow.outcome,
                         notes: setRow.notes,
+                        technique: fromTechniqueView(setRow.technique),
                     }),
                 ),
             }),

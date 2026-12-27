@@ -594,7 +594,34 @@
         "previousSessions": "Sesiones anteriores",
         "showMoreSessions": "Mostrar más",
         "historyLoadError": "No se pudo cargar el historial.",
-        "noPrevious": "Aún no hay sesiones anteriores registradas."
+        "noPrevious": "Aún no hay sesiones anteriores registradas.",
+        "techniqueLabel": "Alta intensidad",
+        "techniqueNone": "Ninguna",
+        "techniqueAdd": "Serie de alta intensidad",
+        "techniqueRemove": "Quitar alta intensidad",
+        "technique": {
+            "dropset": "Dropset",
+            "rest_pause": "Rest-pause",
+            "myo_reps": "Myo-reps",
+            "cluster": "Cluster",
+            "partials": "Parciales",
+            "forced_reps": "Forzadas"
+        },
+        "techniqueHint": {
+            "dropset": "Baja el peso y sigue sin descansar.",
+            "rest_pause": "Pausa corta y sigue con el mismo peso.",
+            "myo_reps": "Tras la serie de activación, mini-series con pausas muy cortas.",
+            "cluster": "La serie, partida en bloques con pausas cortas.",
+            "partials": "Al llegar al fallo, repeticiones de recorrido parcial.",
+            "forced_reps": "Al llegar al fallo, repeticiones con ayuda."
+        },
+        "segment": "Tramo {index}",
+        "addSegment": "Añadir tramo",
+        "removeSegment": "Quitar tramo {index}",
+        "sameWeight": "igual",
+        "restLabel": "Pausa",
+        "restSeconds": "Pausa en segundos",
+        "errRest": "La pausa va de 0 a 600 segundos."
     },
     "aiHistory": {
         "title": "Historial de IA",

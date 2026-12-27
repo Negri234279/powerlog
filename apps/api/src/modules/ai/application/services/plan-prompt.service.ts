@@ -1,5 +1,7 @@
+import type { PrescribedTechnique } from '../../../../shared/contracts/prescribed-technique'
 import type { SessionPlanContext } from '../../../../shared/contracts/session-plan-context'
 import type { PlanDraftSet } from '../../domain/entities/ai-plan-draft.entity'
+import { techniqueRules } from './technique-answer'
 
 /**
  * The model's whole job, stated once. Two rules matter more than the coaching:
@@ -24,9 +26,14 @@ Program EVERY exercise you are given, and only those. For each one, prescribe to
   steps (~2.5% or one rep) when the last session was completed at or under the target intensity; repeat
   the load when it was at the limit; back off when the history is thin or the notes suggest fatigue.
 
+${techniqueRules('"weightKg" (null = same as the main set). In a dropset every segment must be lighter than the one before.')}
+- If a set in "currentSets" already has a technique, repeat it to keep it, with today's targets. Null removes it.
+
 Rules:
 - Answer with a single JSON object and nothing else. No prose, no markdown, no code fences.
 - Weights are kilograms. Round to the nearest 2.5 kg, or 1.25 kg for small lifts.
+- For a bodyweight exercise "weightKg" is the ADDED load: 0 means bodyweight alone. Only add load the history
+  supports or the athlete asks for.
 - Give either "rpe" (6-10) or "rir" (0-5) for a set, never both. Use null for the one you don't use.
 - Use the exact "entryId" values you were given. Program each exactly once. Never invent one.
 - 1 to 8 sets per exercise.
@@ -39,12 +46,30 @@ Answer with exactly this shape:
     {
       "entryId": "<given id>",
       "sets": [
-        { "weightKg": 100, "reps": 5, "rpe": 8, "rir": null, "note": "top set" },
-        { "weightKg": 90, "reps": 8, "rpe": null, "rir": 2, "note": "back-off" }
+        { "weightKg": 100, "reps": 5, "rpe": 8, "rir": null, "note": "top set", "technique": null },
+        { "weightKg": 90, "reps": 8, "rpe": null, "rir": 2, "note": "back-off", "technique": null },
+        {
+          "weightKg": 80, "reps": 10, "rpe": 9, "rir": null, "note": "finisher",
+          "technique": { "kind": "dropset", "segments": [{ "weightKg": 60, "reps": 8, "restSeconds": null }] }
+        }
       ]
     }
   ]
 }`
+
+/** A planned technique under the field names the model answers with. */
+function techniquePayload(technique: PrescribedTechnique | null) {
+    return (
+        technique && {
+            kind: technique.kind,
+            segments: technique.segments.map((segment) => ({
+                weightKg: segment.plannedWeightKg,
+                reps: segment.plannedReps,
+                restSeconds: segment.restSeconds,
+            })),
+        }
+    )
+}
 
 /**
  * Serialises the context as JSON rather than prose. It is what the model reads
@@ -69,6 +94,7 @@ export function buildPlanUserPrompt(context: SessionPlanContext, extraInfo?: str
                 plannedReps: set.plannedReps,
                 rpe: set.rpe,
                 rir: set.rir,
+                technique: techniquePayload(set.technique),
             })),
             recentSessions: exercise.history.map((session) => ({
                 performedAt: session.performedAt.toISOString().slice(0, 10),
@@ -81,6 +107,7 @@ export function buildPlanUserPrompt(context: SessionPlanContext, extraInfo?: str
                     rir: set.rir,
                     e1rmKg: set.e1rmKg,
                     notes: set.notes,
+                    technique: set.technique,
                 })),
             })),
         })),
@@ -129,6 +156,7 @@ export function buildRefinePrompt(request: string, sets: readonly PlanDraftSet[]
                 rpe: set.rpe,
                 rir: set.rir,
                 note: set.notes,
+                technique: techniquePayload(set.technique),
             })),
     }))
 

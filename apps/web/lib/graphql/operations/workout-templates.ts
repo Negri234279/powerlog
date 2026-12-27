@@ -34,6 +34,9 @@ export const WorkoutTemplateFieldsFragment = graphql(`
                     max
                 }
                 notes
+                technique {
+                    ...SetTechniqueFields
+                }
             }
         }
     }

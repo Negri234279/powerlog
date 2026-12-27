@@ -7,9 +7,11 @@ import { useAthleteExerciseSessionHistory } from '@/lib/graphql/hooks/use-athlet
 import { type ExerciseSessionHistorySet, useExerciseSessionHistory } from '@/lib/graphql/hooks/use-workouts'
 import { formatRange, formatWeightRange } from '@/lib/range'
 import { kgTo, type Units } from '@/lib/units'
+import { formatPerformedSegments } from '@/lib/workouts/set-technique'
 import { ChevronDown } from '@/components/ui/icons'
 import { TrackedButton } from '@/components/ui/tracked'
 import { SetNote } from './set-note'
+import { TechniqueBadge } from './technique-badge'
 
 const DATE_FMT: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }
 
@@ -125,12 +127,21 @@ export function ExerciseHistory({
                                                             <span className="text-text-dim">
                                                                 {formatSet(set, units)}
                                                             </span>
+                                                            {set.technique ? (
+                                                                <TechniqueBadge kind={set.technique.kind} />
+                                                            ) : null}
                                                             {hasPlanned(set) ? (
                                                                 <span className="text-xs text-text-faint">
                                                                     {t('planPrefix')} {formatPlanned(set, units)}
                                                                 </span>
                                                             ) : null}
                                                         </div>
+                                                        {set.technique &&
+                                                        formatPerformedSegments(set.technique, units) ? (
+                                                            <p className="text-text-dim">
+                                                                → {formatPerformedSegments(set.technique, units)}
+                                                            </p>
+                                                        ) : null}
                                                         {set.notes ? <SetNote>{set.notes}</SetNote> : null}
                                                     </div>
                                                 </li>

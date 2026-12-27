@@ -1,3 +1,4 @@
+import type { SetTechniqueView } from '../set-technique'
 import type { WorkoutStatus } from '../../domain/workout-status'
 
 /** Filter for the per-exercise session history: always user-scoped. */
@@ -26,6 +27,7 @@ export interface ExerciseSessionHistorySet {
     e1rmKg: number | null
     /** What the athlete wrote about this set ("felt heavy", "belt on"). */
     notes: string | null
+    technique: SetTechniqueView | null
 }
 
 /** One past session that included the exercise, with its logged (actual) sets. */

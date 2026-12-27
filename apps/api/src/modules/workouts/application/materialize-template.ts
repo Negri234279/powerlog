@@ -3,6 +3,7 @@ import type { WorkoutTemplateAggregate } from '../domain/entities/workout-templa
 import type { RepsRangeVO } from '../domain/value-objects/reps-range.vo'
 import type { RirRangeVO } from '../domain/value-objects/rir-range.vo'
 import type { RpeRangeVO } from '../domain/value-objects/rpe-range.vo'
+import type { SetTechniqueVO } from '../domain/value-objects/set-technique.vo'
 import type { WeightRangeVO } from '../domain/value-objects/weight-range.vo'
 import type { IdGenerator } from './ports/id-generator.port'
 
@@ -14,6 +15,7 @@ export interface ProgrammedSet {
     rpe: RpeRangeVO | null
     rir: RirRangeVO | null
     notes: string | null
+    technique: SetTechniqueVO | null
 }
 
 /** A programmed exercise with its ordered sets. */
@@ -51,6 +53,7 @@ export function materializeProgrammedExercises(
                     plannedRpe: set.rpe,
                     plannedRir: set.rir,
                     notes: set.notes,
+                    technique: set.technique,
                 },
                 now,
             )

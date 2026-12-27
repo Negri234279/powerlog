@@ -27,6 +27,7 @@ export const AiPlanDraftMapper = {
                     rpe: set.rpe,
                     rir: set.rir,
                     notes: set.notes,
+                    technique: set.technique,
                 }),
             ),
             messages: messages.map((message) =>

@@ -90,6 +90,101 @@ async function anExerciseId(access: string): Promise<string> {
     return res.body.data.exercises[0].id
 }
 
+describe('High-intensity sets via GraphQL', () => {
+    const TECHNIQUE =
+        'technique { kind segments { plannedWeightKg { min max } plannedReps { min max } restSeconds weightKg reps } }'
+    const DROPSET =
+        'technique: { kind: "dropset", segments: [{ plannedWeight: "80", plannedReps: "6-8" }, { plannedWeight: "60", plannedReps: "8" }] }'
+
+    const segment = (kg: number, min: number, max: number, performed: [number, number] | null = null) => ({
+        plannedWeightKg: { min: kg, max: kg },
+        plannedReps: { min, max },
+        restSeconds: null,
+        weightKg: performed?.[0] ?? null,
+        reps: performed?.[1] ?? null,
+    })
+
+    it('plans a dropset, logs it, counts it as one set and shows it in the history', async () => {
+        const access = await registerUser('drops@example.com')
+        const exerciseId = await anExerciseId(access)
+        const created = await gql(`mutation { createWorkoutSession { id } }`, access)
+        const sessionId: string = created.body.data.createWorkoutSession.id
+        const added = await gql(
+            `mutation { addExerciseEntry(input: { sessionId: "${sessionId}", exerciseId: "${exerciseId}" }) { entries { id } } }`,
+            access,
+        )
+        const ref = `sessionId: "${sessionId}", entryId: "${added.body.data.addExerciseEntry.entries[0].id}"`
+
+        const logged = await gql(
+            `mutation { logSet(input: { ${ref}, plannedWeight: "100", plannedReps: "8", ${DROPSET} }) { entries { sets { id ${TECHNIQUE} } } } }`,
+            access,
+        )
+        expect(logged.body.errors).toBeUndefined()
+        const set = logged.body.data.logSet.entries[0].sets[0]
+        expect(set.technique).toEqual({ kind: 'dropset', segments: [segment(80, 6, 8), segment(60, 8, 8)] })
+
+        const done = await gql(
+            `mutation { completeSet(input: { ${ref}, setId: "${set.id}", outcome: "success", weight: 100, reps: 8, technique: { kind: "dropset", segments: [{ weight: 80, reps: 6 }, { weight: 60, reps: 8 }] } }) { entries { sets { ${TECHNIQUE} } } } }`,
+            access,
+        )
+        expect(done.body.errors).toBeUndefined()
+        const technique = { kind: 'dropset', segments: [segment(80, 6, 8, [80, 6]), segment(60, 8, 8, [60, 8])] }
+        expect(done.body.data.completeSet.entries[0].sets[0].technique).toEqual(technique)
+        await gql(`mutation { completeWorkoutSession(id: "${sessionId}") { id } }`, access)
+
+        const stats = await gql(
+            `query {
+                exerciseStats { totalVolumeKg totalSets totalReps heaviestWeightKg }
+                workoutHistory { items { setCount totalVolumeKg } }
+                exerciseSessionHistory(exerciseId: "${exerciseId}") { sets { weightKg reps ${TECHNIQUE} } }
+            }`,
+            access,
+        )
+        expect(stats.body.errors).toBeUndefined()
+        expect(stats.body.data.exerciseStats[0]).toEqual({
+            totalVolumeKg: 800 + 480 + 480,
+            totalSets: 1,
+            totalReps: 22,
+            heaviestWeightKg: 100,
+        })
+        expect(stats.body.data.workoutHistory.items[0]).toEqual({ setCount: 1, totalVolumeKg: 1760 })
+        expect(stats.body.data.exerciseSessionHistory[0].sets).toEqual([{ weightKg: 100, reps: 8, technique }])
+    })
+
+    it('carries the technique from a template and from a mesocycle into the session', async () => {
+        const access = await registerUser('carry@example.com')
+        const exerciseId = await anExerciseId(access)
+        const exercises = `[{ exerciseId: "${exerciseId}", sets: [{ plannedWeight: "100", plannedReps: "8", ${DROPSET} }] }]`
+        const technique = { kind: 'dropset', segments: [segment(80, 6, 8), segment(60, 8, 8)] }
+
+        const template = await gql(
+            `mutation { createWorkoutTemplate(input: { name: "T", exercises: ${exercises} }) { id exercises { sets { ${TECHNIQUE} } } } }`,
+            access,
+        )
+        expect(template.body.errors).toBeUndefined()
+        expect(template.body.data.createWorkoutTemplate.exercises[0].sets[0].technique).toEqual(technique)
+        const session = await gql(
+            `mutation { createSessionFromTemplate(input: { templateId: "${template.body.data.createWorkoutTemplate.id}" }) { entries { sets { ${TECHNIQUE} } } } }`,
+            access,
+        )
+        expect(session.body.data.createSessionFromTemplate.entries[0].sets[0].technique).toEqual(technique)
+
+        const mesocycle = await gql(
+            `mutation { createMesocycle(input: { name: "M", startDate: "2026-01-05", microcycles: [{ days: [{ dayOffset: 0, exercises: ${exercises} }] }] }) { id microcycles { days { exercises { sets { ${TECHNIQUE} } } } } } }`,
+            access,
+        )
+        expect(mesocycle.body.errors).toBeUndefined()
+        expect(mesocycle.body.data.createMesocycle.microcycles[0].days[0].exercises[0].sets[0].technique).toEqual(
+            technique,
+        )
+        const week = await gql(
+            `mutation { generateMesocycleWeek(input: { mesocycleId: "${mesocycle.body.data.createMesocycle.id}", week: 1 }) { entries { sets { ${TECHNIQUE} } } } }`,
+            access,
+        )
+        expect(week.body.data.generateMesocycleWeek[0].entries[0].sets[0].technique).toEqual(technique)
+    })
+})
+
 describe('Workouts CRUD via GraphQL', () => {
     it('reorders the exercises, keeps their sets, and rejects an incomplete order', async () => {
         const access = await registerUser('orderer@example.com')

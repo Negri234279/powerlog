@@ -1,6 +1,8 @@
 import type { WorkoutTemplateData } from '@/lib/graphql/hooks/use-workout-templates'
 import { formatRange, formatWeightRange } from '@/lib/range'
 import type { Units } from '@/lib/units'
+import { newKey } from '@/lib/workouts/draft-key'
+import { draftOfTechnique, type TechniqueDraft } from '@/lib/workouts/set-technique'
 
 export type IntensityKind = 'none' | 'rpe' | 'rir'
 
@@ -11,6 +13,7 @@ export interface DraftSet {
     intensityKind: IntensityKind
     intensity: string
     notes: string
+    technique: TechniqueDraft | null
 }
 
 export interface DraftExercise {
@@ -20,18 +23,8 @@ export interface DraftExercise {
     sets: DraftSet[]
 }
 
-let lastKey = 0
-
-/** Identifies a draft row on screen; never sent to the API. A counter rather than
- *  `crypto.randomUUID`, which browsers only offer over HTTPS or on localhost and
- *  so crashed the editors when opened by LAN address. */
-export function newKey(): string {
-    lastKey += 1
-    return `draft-${lastKey}`
-}
-
 export function emptySet(): DraftSet {
-    return { key: newKey(), weight: '', reps: '', intensityKind: 'none', intensity: '', notes: '' }
+    return { key: newKey(), weight: '', reps: '', intensityKind: 'none', intensity: '', notes: '', technique: null }
 }
 
 /** Build the editable draft from a loaded template (kg → display units), each
@@ -48,6 +41,7 @@ export function draftFromTemplate(template: WorkoutTemplateData, units: Units): 
             intensityKind: set.rpe ? 'rpe' : set.rir ? 'rir' : 'none',
             intensity: formatRange(set.rpe ?? set.rir),
             notes: set.notes ?? '',
+            technique: draftOfTechnique(set.technique, units),
         })),
     }))
 }

@@ -1,3 +1,6 @@
+import type { SetTechniqueKind } from '../set-technique'
+import type { PrescribedTechnique } from './prescribed-technique'
+
 /**
  * Cross-module read contract: lets the AI module gather everything it needs to
  * prescribe the sets of a planned session — the session's exercises and each
@@ -27,6 +30,7 @@ export interface PlannedSetContext {
     rpe: number | null
     rir: number | null
     notes: string | null
+    technique: PrescribedTechnique | null
 }
 
 /** A set the athlete actually performed in a past session. */
@@ -37,6 +41,11 @@ export interface PerformedSetContext {
     rir: number | null
     e1rmKg: number | null
     notes: string | null
+    /** The extra segments actually done, if it was a high-intensity set. */
+    technique: {
+        kind: SetTechniqueKind
+        segments: { weightKg: number | null; reps: number }[]
+    } | null
 }
 
 /** One past completed session that included the exercise. */

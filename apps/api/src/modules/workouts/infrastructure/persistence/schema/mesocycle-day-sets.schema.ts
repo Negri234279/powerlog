@@ -1,5 +1,6 @@
-import { doublePrecision, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core'
+import { doublePrecision, integer, jsonb, pgTable, text, uuid } from 'drizzle-orm/pg-core'
 
+import type { SetTechniqueView } from '../../../application/set-technique'
 import { mesocycleDayExercises } from './mesocycle-day-exercises.schema'
 
 /**
@@ -24,4 +25,5 @@ export const mesocycleDaySets = pgTable('mesocycle_day_sets', {
     rirMin: integer('rir_min'),
     rirMax: integer('rir_max'),
     notes: text('notes'),
+    technique: jsonb('technique').$type<SetTechniqueView>(),
 })

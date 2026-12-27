@@ -1,5 +1,6 @@
-import { doublePrecision, index, integer, pgEnum, pgTable, text, uuid } from 'drizzle-orm/pg-core'
+import { doublePrecision, index, integer, jsonb, pgEnum, pgTable, text, uuid } from 'drizzle-orm/pg-core'
 
+import type { SetTechniqueView } from '../../../application/set-technique'
 import { SET_OUTCOMES } from '../../../domain/set-outcome'
 import { workoutExerciseEntries } from './workout-exercise-entries.schema'
 
@@ -38,6 +39,11 @@ export const workoutSets = pgTable(
         e1rmKg: doublePrecision('e1rm_kg'),
         outcome: setOutcomeEnum('outcome'),
         notes: text('notes'),
+        technique: jsonb('technique').$type<SetTechniqueView>(),
+        // Performed in the extra segments, denormalised like `e1rm_kg` so volume
+        // stays a plain sum; the set still counts as one.
+        extraVolumeKg: doublePrecision('extra_volume_kg').notNull().default(0),
+        extraReps: integer('extra_reps').notNull().default(0),
     },
     // Every set lookup is by its parent entry (loading a session, aggregating volume/PRs).
     (t) => [index('workout_sets_entry_idx').on(t.entryId)],

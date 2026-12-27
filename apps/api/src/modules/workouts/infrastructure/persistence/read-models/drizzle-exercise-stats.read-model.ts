@@ -13,6 +13,7 @@ import { exercises } from '../schema/exercises.schema'
 import { workoutExerciseEntries } from '../schema/workout-exercise-entries.schema'
 import { workoutSessions } from '../schema/workout-sessions.schema'
 import { workoutSets } from '../schema/workout-sets.schema'
+import { setReps, setVolumeKg } from './set-volume'
 
 @Injectable()
 export class DrizzleExerciseStatsReadModel extends ExerciseStatsReadModel {
@@ -29,7 +30,7 @@ export class DrizzleExerciseStatsReadModel extends ExerciseStatsReadModel {
         if (filter.from) conditions.push(gte(workoutSessions.performedAt, filter.from))
         if (filter.to) conditions.push(lte(workoutSessions.performedAt, filter.to))
 
-        const volume = sql<number>`coalesce(sum(${workoutSets.weightKg} * ${workoutSets.reps}), 0)`
+        const volume = sql<number>`coalesce(sum(${setVolumeKg}), 0)`
 
         // GROUP BY the exercise PK lets us select its other columns (functional
         // dependency) alongside the aggregates.
@@ -41,7 +42,7 @@ export class DrizzleExerciseStatsReadModel extends ExerciseStatsReadModel {
                 category: exercises.category,
                 totalVolumeKg: volume,
                 totalSets: sql<number>`count(${workoutSets.id})::int`,
-                totalReps: sql<number>`coalesce(sum(${workoutSets.reps}), 0)::int`,
+                totalReps: sql<number>`coalesce(sum(${setReps}), 0)::int`,
                 bestE1rmKg: sql<number | null>`max(${workoutSets.e1rmKg})`,
                 heaviestWeightKg: sql<number | null>`max(${workoutSets.weightKg})`,
                 successSets: sql<number>`count(*) filter (where ${workoutSets.outcome} = 'success')::int`,

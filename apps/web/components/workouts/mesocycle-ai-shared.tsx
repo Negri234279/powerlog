@@ -4,6 +4,7 @@ import { cn } from '@/lib/cn'
 import type { AiMesocycleDraft } from '@/lib/graphql/hooks/use-ai-mesocycle'
 import { kgTo, type Units } from '@/lib/units'
 import { TrackedButton } from '@/components/ui/tracked'
+import { ProposedTechniqueLine } from './proposed-technique'
 
 export const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6]
 
@@ -105,6 +106,7 @@ export function ProposedWeek({
                                         >
                                             <span className="font-mono text-text-faint">{set.order}</span>
                                             <span>{formatTarget(set, units)}</span>
+                                            <ProposedTechniqueLine technique={set.technique} units={units} />
                                             {set.notes ? <span className="text-text-faint">— {set.notes}</span> : null}
                                         </li>
                                     ))}

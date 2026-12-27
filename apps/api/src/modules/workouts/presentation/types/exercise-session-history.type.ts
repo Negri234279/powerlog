@@ -1,6 +1,7 @@
 import { Field, Float, ID, Int, ObjectType } from '@nestjs/graphql'
 
 import { FloatRangeType, IntRangeType } from './range.type'
+import { SetTechniqueType } from './set-technique.type'
 
 /** A performed set from a past session. Weights are kg; intensity fields nullable. */
 @ObjectType('ExerciseHistorySet')
@@ -28,6 +29,9 @@ export class ExerciseHistorySetType {
 
     @Field(() => String, { nullable: true, description: 'What was written about this set, if anything.' })
     notes?: string | null
+
+    @Field(() => SetTechniqueType, { nullable: true })
+    technique?: SetTechniqueType | null
 }
 
 /** One past completed session that logged the exercise, with its performed sets. */

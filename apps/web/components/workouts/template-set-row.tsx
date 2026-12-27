@@ -4,9 +4,12 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
 import { cn } from '@/lib/cn'
+import type { Units } from '@/lib/units'
+import { newTechnique } from '@/lib/workouts/set-technique'
 import { fieldKey, type SetField } from '@/lib/workouts/planned-validation'
 import { ConfirmModal } from '@/components/ui/confirm-modal'
 import { Menu, type MenuItem } from '@/components/ui/menu'
+import { TechniqueEditor } from './technique-editor'
 import type { DraftSet, IntensityKind } from './template-draft'
 
 const cellClass =
@@ -24,6 +27,7 @@ function CellError({ message }: { message?: string }) {
 export function SetRow({
     set,
     index,
+    units,
     errors,
     onPatch,
     onRemove,
@@ -32,6 +36,7 @@ export function SetRow({
 }: {
     set: DraftSet
     index: number
+    units: Units
     errors: Record<string, string>
     onPatch: (patch: Partial<DraftSet>) => void
     onRemove: () => void
@@ -47,6 +52,11 @@ export function SetRow({
 
     const menuItems: MenuItem[] = [
         { label: tw('duplicate'), analyticsId: 'template-duplicate-set', onSelect: onDuplicate },
+        {
+            label: set.technique ? tw('techniqueRemove') : tw('techniqueAdd'),
+            analyticsId: 'template-technique-toggle',
+            onSelect: () => onPatch({ technique: set.technique ? null : newTechnique() }),
+        },
         {
             label: tw('removeSet'),
             analyticsId: 'template-remove-set',
@@ -121,6 +131,19 @@ export function SetRow({
                 <CellError message={intensityError} />
             </div>
             <Menu analyticsId="template-set-actions" label={tw('setActions')} items={menuItems} />
+
+            {set.technique ? (
+                <div className="col-span-full pb-2 sm:pl-8">
+                    <TechniqueEditor
+                        analyticsId="template-technique"
+                        mode="planned"
+                        units={units}
+                        value={set.technique}
+                        onChange={(technique) => onPatch({ technique })}
+                        errors={errors}
+                    />
+                </div>
+            ) : null}
 
             <ConfirmModal
                 analyticsId="template-set-remove"

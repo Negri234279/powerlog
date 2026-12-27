@@ -197,7 +197,16 @@ describe('AI session plan â€” a coach programming for an athlete', () => {
                 exercises: [
                     {
                         entryId,
-                        sets: [{ weightKg: 105, reps: 5, rpe: 8, rir: null, note: 'top set' }],
+                        sets: [
+                            {
+                                weightKg: 105,
+                                reps: 5,
+                                rpe: 8,
+                                rir: null,
+                                note: 'top set',
+                                technique: { kind: 'dropset', segments: [{ weightKg: 80, reps: 8 }] },
+                            },
+                        ],
                     },
                 ],
             }),
@@ -226,13 +235,24 @@ describe('AI session plan â€” a coach programming for an athlete', () => {
         expect(weights).toContain(100)
         expect(weights).not.toContain(200)
 
+        // The proposal carries the dropset, straight out of the stored draft.
+        const draft = await gql(
+            `query { sessionPlanDraft(sessionId: "${sessionId}") { sets { technique { kind segments { plannedWeightKg plannedReps restSeconds loadPct } } } } }`,
+            coachAccess,
+        )
+        expect(draft.body.errors).toBeUndefined()
+        expect(draft.body.data.sessionPlanDraft.sets[0].technique).toEqual({
+            kind: 'dropset',
+            segments: [{ plannedWeightKg: 80, plannedReps: 8, restSeconds: null, loadPct: null }],
+        })
+
         // Accepting writes the targets onto the athlete's session â€” the coach is the
         // one running this, so the draft is theirs, but the session stays the athlete's.
         const accepted = await gql(`mutation { acceptPlanDraft(draftId: "${draftId}") { status } }`, coachAccess)
         expect(accepted.body.errors).toBeUndefined()
 
         const session = await gql(
-            `query { athleteWorkoutSession(athleteId: "${athlete.userId}", id: "${sessionId}") { userId entries { sets { plannedWeightKg { min max } plannedReps { min max } plannedRpe { min max } rpe outcome } } } }`,
+            `query { athleteWorkoutSession(athleteId: "${athlete.userId}", id: "${sessionId}") { userId entries { sets { plannedWeightKg { min max } plannedReps { min max } plannedRpe { min max } rpe outcome technique { kind segments { plannedWeightKg { min } plannedReps { min } reps } } } } } }`,
             coachAccess,
         )
         expect(session.body.data.athleteWorkoutSession.userId).toBe(athlete.userId)
@@ -243,6 +263,10 @@ describe('AI session plan â€” a coach programming for an athlete', () => {
             plannedRpe: { min: 8, max: 8 },
             rpe: null,
             outcome: null,
+            technique: {
+                kind: 'dropset',
+                segments: [{ plannedWeightKg: { min: 80 }, plannedReps: { min: 8 }, reps: null }],
+            },
         })
     })
 

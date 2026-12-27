@@ -24,6 +24,17 @@ import {
 import { useEnterExit } from '@/lib/hooks/use-enter-exit'
 import { displayNumber, formatRange, formatWeightRange, type RangeValue } from '@/lib/range'
 import { kgTo, type Units, unitsOf } from '@/lib/units'
+import { newKey } from '@/lib/workouts/draft-key'
+import {
+    draftOfTechnique,
+    newTechnique,
+    type ProposedTechnique,
+    type TechniqueData,
+    type TechniqueDraft,
+    techniqueErrors,
+    techniqueFromAi,
+    techniqueInput,
+} from '@/lib/workouts/set-technique'
 import {
     fieldKey,
     fieldSpec,
@@ -36,11 +47,12 @@ import { Field, Input } from '@/components/ui/field'
 import { UpgradeGate, isPlanRefusal } from '@/components/billing/upgrade-gate'
 import { FormError } from '@/components/ui/form-error'
 import { Bolt, ChevronDown, Close, Plus, Trash } from '@/components/ui/icons'
+import { Menu, type MenuItem } from '@/components/ui/menu'
 import { TrackedButton } from '@/components/ui/tracked'
 import { ExercisePicker } from './exercise-picker'
 import { MesocycleAiPanel } from './mesocycle-ai-panel'
 import { MesocycleWeekAiPanel } from './mesocycle-week-ai'
-import { newKey } from './template-draft'
+import { TechniqueEditor } from './technique-editor'
 
 type IntensityKind = 'none' | 'rpe' | 'rir'
 
@@ -51,6 +63,7 @@ interface DraftSet {
     intensityKind: IntensityKind
     intensity: string
     notes: string
+    technique: TechniqueDraft | null
 }
 
 interface DraftExercise {
@@ -74,7 +87,7 @@ interface DraftWeek {
 }
 
 function emptySet(): DraftSet {
-    return { key: newKey(), weight: '', reps: '', intensityKind: 'none', intensity: '', notes: '' }
+    return { key: newKey(), weight: '', reps: '', intensityKind: 'none', intensity: '', notes: '', technique: null }
 }
 
 function emptyDay(dayOffset: number): DraftDay {
@@ -147,6 +160,7 @@ function aiSetToDraft(
         rpe: number | null
         rir: number | null
         notes: string | null
+        technique: ProposedTechnique | null
     },
     units: Units,
 ): DraftSet {
@@ -157,6 +171,7 @@ function aiSetToDraft(
         intensityKind: set.rpe !== null ? 'rpe' : set.rir !== null ? 'rir' : 'none',
         intensity: set.rpe !== null ? String(set.rpe) : set.rir !== null ? String(set.rir) : '',
         notes: set.notes ?? '',
+        technique: draftOfTechnique(techniqueFromAi(set.technique), units),
     }
 }
 
@@ -168,6 +183,7 @@ function rangeSetToDraft(
         rpe: RangeValue | null
         rir: RangeValue | null
         notes: string | null
+        technique: TechniqueData | null
     },
     units: Units,
 ): DraftSet {
@@ -178,6 +194,7 @@ function rangeSetToDraft(
         intensityKind: set.rpe ? 'rpe' : set.rir ? 'rir' : 'none',
         intensity: formatRange(set.rpe ?? set.rir),
         notes: set.notes ?? '',
+        technique: draftOfTechnique(set.technique, units),
     }
 }
 
@@ -334,6 +351,7 @@ export function MesocycleBuilder({
             for (const day of week.days) {
                 for (const exercise of day.exercises) {
                     for (const set of exercise.sets) {
+                        Object.assign(found, techniqueErrors(set.technique, units))
                         for (const field of SET_FIELDS) {
                             const spec = fieldSpec(set, field)
                             if (!spec) continue
@@ -415,6 +433,13 @@ export function MesocycleBuilder({
                             ...set,
                             key: newKey(),
                             weight: bumpWeightText(set.weight, increment),
+                            technique: set.technique && {
+                                ...set.technique,
+                                segments: set.technique.segments.map((segment) => ({
+                                    ...segment,
+                                    plannedWeight: bumpWeightText(segment.plannedWeight, increment),
+                                })),
+                            },
                         })),
                     })),
                 })),
@@ -509,6 +534,7 @@ export function MesocycleBuilder({
                             rpe: set.intensityKind === 'rpe' ? textOrNull(set.intensity) : null,
                             rir: set.intensityKind === 'rir' ? textOrNull(set.intensity) : null,
                             notes: set.notes.trim() === '' ? null : set.notes.trim(),
+                            technique: techniqueInput(set.technique),
                         })),
                     })),
                 })),
@@ -1152,7 +1178,7 @@ function ExerciseBlock({
             </div>
 
             <div className="mt-3 space-y-2">
-                <div className="grid grid-cols-[1.5rem_1fr_1fr_1.3fr_auto] items-center gap-2 px-1 font-mono text-[10px] uppercase tracking-widest text-text-faint">
+                <div className="grid grid-cols-[1.5rem_1fr_1fr_1.3fr_2rem] items-center gap-2 px-1 font-mono text-[10px] uppercase tracking-widest text-text-faint">
                     <span>#</span>
                     <span>{tw('weightLabel', { units })}</span>
                     <span>{tw('reps')}</span>
@@ -1164,6 +1190,7 @@ function ExerciseBlock({
                         key={set.key}
                         set={set}
                         index={index + 1}
+                        units={units}
                         errors={errors}
                         onPatch={(patch) => patchSet(set.key, patch)}
                         onRemove={() => removeSet(set.key)}
@@ -1192,6 +1219,7 @@ function CellError({ message }: { message?: string }) {
 function SetRow({
     set,
     index,
+    units,
     errors,
     onPatch,
     onRemove,
@@ -1199,6 +1227,7 @@ function SetRow({
 }: {
     set: DraftSet
     index: number
+    units: Units
     errors: Record<string, string>
     onPatch: (patch: Partial<DraftSet>) => void
     onRemove: () => void
@@ -1209,11 +1238,24 @@ function SetRow({
     const weightError = errors[fieldKey(set.key, 'weight')]
     const repsError = errors[fieldKey(set.key, 'reps')]
     const intensityError = errors[fieldKey(set.key, 'intensity')]
+    const menuItems: MenuItem[] = [
+        {
+            label: set.technique ? tw('techniqueRemove') : tw('techniqueAdd'),
+            analyticsId: 'mesocycle-technique-toggle',
+            onSelect: () => onPatch({ technique: set.technique ? null : newTechnique() }),
+        },
+        {
+            label: tw('removeSet'),
+            analyticsId: 'mesocycle-remove-set',
+            onSelect: onRemove,
+            destructive: true,
+        },
+    ]
 
     // items-start so the row number and remove button stay aligned to the inputs
     // even when an error message grows a cell taller.
     return (
-        <div className="grid grid-cols-[1.5rem_1fr_1fr_1.3fr_auto] items-start gap-2">
+        <div className="grid grid-cols-[1.5rem_1fr_1fr_1.3fr_2rem] items-start gap-2">
             <span className="pt-2 text-right font-mono text-xs text-text-faint">{index}</span>
             {/* Text, not number: a range like `50-55` needs the hyphen the numeric
                 keypad hides. `inputMode="decimal"` still brings up digits on mobile. */}
@@ -1275,15 +1317,20 @@ function SetRow({
                 </div>
                 <CellError message={intensityError} />
             </div>
-            <TrackedButton
-                analyticsId="mesocycle-remove-set"
-                type="button"
-                onClick={onRemove}
-                aria-label={t('removeSet', { index })}
-                className="grid size-8 place-items-center rounded-full text-text-faint transition-colors duration-300 hover:bg-ember/10 hover:text-ember"
-            >
-                <Close className="size-4" />
-            </TrackedButton>
+            <Menu analyticsId="mesocycle-set-actions" label={tw('setActions')} items={menuItems} />
+
+            {set.technique ? (
+                <div className="col-span-full pb-2 sm:pl-8">
+                    <TechniqueEditor
+                        analyticsId="mesocycle-technique"
+                        mode="planned"
+                        units={units}
+                        value={set.technique}
+                        onChange={(technique) => onPatch({ technique })}
+                        errors={errors}
+                    />
+                </div>
+            ) : null}
         </div>
     )
 }

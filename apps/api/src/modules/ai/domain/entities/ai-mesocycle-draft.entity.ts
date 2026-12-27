@@ -1,3 +1,4 @@
+import type { PrescribedSegment, PrescribedTechnique } from '../../../../shared/contracts/prescribed-technique'
 import {
     AiDraftThreadExhaustedError,
     AiMesocycleDraftNotOpenError,
@@ -22,6 +23,12 @@ export const MESOCYCLE_DRAFT_LIMITS = {
     messages: 20,
 } as const
 
+/** Its weight is derived: `loadPct` of the main set, so it follows the progression. */
+export interface DraftMesocycleSegment extends PrescribedSegment {
+    /** % of the main set's load; null = same load. */
+    loadPct: number | null
+}
+
 /** A programmed set of the template week. Targets only — nothing performed yet. */
 export interface DraftMesocycleSet {
     /** 1-based position within the exercise. */
@@ -31,6 +38,8 @@ export interface DraftMesocycleSet {
     rpe: number | null
     rir: number | null
     notes: string | null
+    /** Absent in drafts stored before the AI could program techniques. */
+    technique?: PrescribedTechnique<DraftMesocycleSegment> | null
 }
 
 /**

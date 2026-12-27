@@ -10,6 +10,7 @@ import {
 import { workoutExerciseEntries } from '../schema/workout-exercise-entries.schema'
 import { workoutSessions } from '../schema/workout-sessions.schema'
 import { workoutSets } from '../schema/workout-sets.schema'
+import { setVolumeKg } from './set-volume'
 
 @Injectable()
 export class DrizzleWorkoutHistoryReadModel extends WorkoutHistoryReadModel {
@@ -54,7 +55,7 @@ export class DrizzleWorkoutHistoryReadModel extends WorkoutHistoryReadModel {
         // Σ weight·reps over logged sets only; planned-only sets contribute 0.
         const volume = sql<number>`coalesce(sum(case
             when ${workoutSets.weightKg} is not null and ${workoutSets.reps} is not null
-            then ${workoutSets.weightKg} * ${workoutSets.reps} else 0 end), 0)`
+            then ${setVolumeKg} else 0 end), 0)`
 
         // LEFT JOINs so sessions with no entries/sets still appear; counts use
         // DISTINCT because the entry rows fan out across their sets.

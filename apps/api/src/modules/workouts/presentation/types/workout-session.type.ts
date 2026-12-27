@@ -1,6 +1,7 @@
 import { Field, Float, ID, Int, ObjectType } from '@nestjs/graphql'
 
 import { FloatRangeType, IntRangeType } from './range.type'
+import { SetTechniqueType } from './set-technique.type'
 
 /** A set within an exercise entry. Weights are kg; enum-like fields are strings. */
 @ObjectType('WorkoutSet')
@@ -43,6 +44,9 @@ export class WorkoutSetType {
 
     @Field(() => String, { nullable: true })
     notes?: string | null
+
+    @Field(() => SetTechniqueType, { nullable: true })
+    technique?: SetTechniqueType | null
 }
 
 @ObjectType('ExerciseEntry')

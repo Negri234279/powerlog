@@ -1,3 +1,4 @@
+import { fromTechniqueView, toTechniqueView } from '../../../application/set-technique'
 import { MesocycleDayExerciseEntity } from '../../../domain/entities/mesocycle-day-exercise.entity'
 import { MesocycleDaySetEntity } from '../../../domain/entities/mesocycle-day-set.entity'
 import { MesocycleAggregate } from '../../../domain/entities/mesocycle.entity'
@@ -79,6 +80,7 @@ export const MesocycleMapper = {
                             rirMin: set.rir?.min.value ?? null,
                             rirMax: set.rir?.max.value ?? null,
                             notes: set.notes,
+                            technique: toTechniqueView(set.technique),
                         })
                     }
                 }
@@ -156,6 +158,7 @@ export const MesocycleMapper = {
                                             RirRangeVO.create(min, max),
                                         ),
                                         notes: setRow.notes,
+                                        technique: fromTechniqueView(setRow.technique),
                                     }),
                                 ),
                             }),

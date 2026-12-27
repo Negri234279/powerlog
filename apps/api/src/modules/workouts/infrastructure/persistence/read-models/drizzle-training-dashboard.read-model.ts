@@ -19,6 +19,7 @@ import { exercises } from '../schema/exercises.schema'
 import { workoutExerciseEntries } from '../schema/workout-exercise-entries.schema'
 import { workoutSessions } from '../schema/workout-sessions.schema'
 import { workoutSets } from '../schema/workout-sets.schema'
+import { setReps, setVolumeKg } from './set-volume'
 
 @Injectable()
 export class DrizzleTrainingDashboardReadModel extends TrainingDashboardReadModel {
@@ -51,8 +52,8 @@ export class DrizzleTrainingDashboardReadModel extends TrainingDashboardReadMode
                 sessions: sql<number>`count(distinct ${workoutSessions.id})::int`,
                 trainingDays: sql<number>`count(distinct (${workoutSessions.performedAt})::date)::int`,
                 totalSets: sql<number>`count(${workoutSets.id})::int`,
-                totalReps: sql<number>`coalesce(sum(${workoutSets.reps}), 0)::int`,
-                totalVolumeKg: sql<number>`coalesce(sum(${workoutSets.weightKg} * ${workoutSets.reps}), 0)`,
+                totalReps: sql<number>`coalesce(sum(${setReps}), 0)::int`,
+                totalVolumeKg: sql<number>`coalesce(sum(${setVolumeKg}), 0)`,
                 avgRpe: sql<number | null>`avg(${workoutSets.rpe})`,
                 distinctExercises: sql<number>`count(distinct ${workoutExerciseEntries.exerciseId})::int`,
                 bestSquatE1rmKg: sql<
@@ -154,10 +155,11 @@ export class DrizzleTrainingDashboardReadModel extends TrainingDashboardReadMode
 
         // Sets carry no date of their own — every window test rides on the
         // session they belong to, hence the same two joins as everywhere else.
-        const volume = sql`${workoutSets.weightKg} * ${workoutSets.reps}`
+        const volume = setVolumeKg
         // The floor of the planned range, not its midpoint: a plan of "5-8" asks
         // for 5 and offers 8, so 5 is what falling short is measured against —
         // and for a single value (min = max) this is the number it always was.
+        // Plan against performance compares main segments only, on both sides.
         const plannedLoad = sql`${workoutSets.plannedWeightKgMin} * ${workoutSets.plannedRepsMin}`
         // A planned set left unperformed inside a completed session counts as
         // zero executed, not as absent — that gap is exactly what this measures.
@@ -297,7 +299,7 @@ export class DrizzleTrainingDashboardReadModel extends TrainingDashboardReadMode
         const rows = await this.db
             .select({
                 bucketStart: bucket,
-                totalVolumeKg: sql<number>`coalesce(sum(${workoutSets.weightKg} * ${workoutSets.reps}), 0)`,
+                totalVolumeKg: sql<number>`coalesce(sum(${setVolumeKg}), 0)`,
                 totalSets: sql<number>`count(${workoutSets.id})::int`,
                 sessions: sql<number>`count(distinct ${workoutSessions.id})::int`,
             })
@@ -348,7 +350,7 @@ export class DrizzleTrainingDashboardReadModel extends TrainingDashboardReadMode
     }
 
     async distribution(filter: TrainingAnalyticsFilter): Promise<TrainingDistribution> {
-        const volume = sql<number>`coalesce(sum(${workoutSets.weightKg} * ${workoutSets.reps}), 0)`
+        const volume = sql<number>`coalesce(sum(${setVolumeKg}), 0)`
         const setCount = sql<number>`count(${workoutSets.id})::int`
         const base = (groupCol: typeof exercises.primaryMuscle | typeof exercises.category) =>
             this.db

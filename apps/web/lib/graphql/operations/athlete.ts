@@ -141,6 +141,9 @@ export const AthleteExerciseSessionHistoryDocument = graphql(`
                 rir
                 e1rmKg
                 notes
+                technique {
+                    ...SetTechniqueFields
+                }
             }
         }
     }

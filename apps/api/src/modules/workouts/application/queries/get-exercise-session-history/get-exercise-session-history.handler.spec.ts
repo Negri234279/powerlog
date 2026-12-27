@@ -45,7 +45,7 @@ describe('GetExerciseSessionHistoryHandler', () => {
     })
 
     it('folds the planned bounds into ranges and carries the set notes', async () => {
-        const performed = { weightKg: 102.5, reps: 5, rpe: 8, rir: null, e1rmKg: 119.58, notes: null }
+        const performed = { weightKg: 102.5, reps: 5, rpe: 8, rir: null, e1rmKg: 119.58, notes: null, technique: null }
         const stub = new StubExerciseSessionHistoryReadModel([
             {
                 sessionId: 'sess-1',

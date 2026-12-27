@@ -43,7 +43,8 @@ export class DrizzleExerciseSessionHistoryReadModel extends ExerciseSessionHisto
             'rpe', ${workoutSets.rpe},
             'rir', ${workoutSets.rir},
             'e1rmKg', ${workoutSets.e1rmKg},
-            'notes', ${workoutSets.notes}
+            'notes', ${workoutSets.notes},
+            'technique', ${workoutSets.technique}
         ) order by ${workoutExerciseEntries.order}, ${workoutSets.order})`
 
         // The same exercise can appear as several entries in one session, so the
@@ -89,6 +90,7 @@ export class DrizzleExerciseSessionHistoryReadModel extends ExerciseSessionHisto
                 rir: set.rir === null ? null : Number(set.rir),
                 e1rmKg: set.e1rmKg === null ? null : Number(set.e1rmKg),
                 notes: set.notes ?? null,
+                technique: set.technique ?? null,
             })),
         }))
     }

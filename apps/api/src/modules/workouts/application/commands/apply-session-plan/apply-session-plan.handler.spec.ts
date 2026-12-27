@@ -9,6 +9,8 @@ import { FakeCoachLinks } from '../../../../../../tests/doubles/shared'
 import { WorkoutSessionMother } from '../../../../../../tests/mothers/workouts'
 import type { WorkoutSessionAggregate } from '../../../domain/entities/workout-session.entity'
 import { ExerciseEntryNotFoundError, WorkoutSessionNotFoundError } from '../../../domain/errors/workouts.errors'
+import { RepsVO } from '../../../domain/value-objects/reps.vo'
+import { WeightVO } from '../../../domain/value-objects/weight.vo'
 import { ApplySessionPlanHandler } from './apply-session-plan.handler'
 
 const USER_ID = randomUUID()
@@ -40,6 +42,7 @@ const prescribe = (entryId: string, order: number, overrides: Partial<Prescribed
     rpe: 8,
     rir: null,
     notes: null,
+    technique: null,
     ...overrides,
 })
 
@@ -226,5 +229,44 @@ describe('ApplySessionPlanHandler', () => {
         const command = new ApplySessionPlanCommand(USER_ID, randomUUID(), [prescribe(randomUUID(), 1)])
 
         await expect(buildHandler().execute(command)).rejects.toThrow(WorkoutSessionNotFoundError)
+    })
+
+    const dropset = (weightKg: number): PrescribedSet['technique'] => ({
+        kind: 'dropset',
+        segments: [{ plannedWeightKg: weightKg, plannedReps: 8, restSeconds: null }],
+    })
+
+    it('writes the technique, and a plan without one makes it a plain set again', async () => {
+        const session = plannedSession()
+        await sessions.save(session)
+        const entryId = entryOf(session).id
+        const apply = (technique: PrescribedSet['technique']) =>
+            buildHandler().execute(
+                new ApplySessionPlanCommand(USER_ID, session.id, [prescribe(entryId, 1, { technique })]),
+            )
+
+        await apply(dropset(80))
+        const planned = setsOf((await sessions.findById(session.id))!)[0]!.technique
+        expect(planned?.kind).toBe('dropset')
+        expect(planned?.segments[0]?.plannedWeight?.min.value).toBe(80)
+        expect(planned?.segments[0]?.weight).toBeNull()
+
+        await apply(null)
+        expect(setsOf((await sessions.findById(session.id))!)[0]!.technique).toBeNull()
+    })
+
+    it('keeps the segments of a set already done', async () => {
+        const session = plannedSession()
+        const [first] = setsOf(session)
+        const done = { weight: WeightVO.create(60), reps: RepsVO.create(9) }
+        session.completeSet(entryOf(session).id, first!.id, 'success', {}, NOW, { kind: 'dropset', segments: [done] })
+        await sessions.save(session)
+
+        await buildHandler().execute(
+            new ApplySessionPlanCommand(USER_ID, session.id, [prescribe(entryOf(session).id, 1)]),
+        )
+
+        const segments = setsOf((await sessions.findById(session.id))!)[0]!.technique?.segments
+        expect(segments?.[0]?.reps?.value).toBe(9)
     })
 })

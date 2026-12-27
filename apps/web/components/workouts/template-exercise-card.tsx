@@ -91,6 +91,7 @@ export function ExerciseCard({
                             key={set.key}
                             set={set}
                             index={index + 1}
+                            units={units}
                             errors={errors}
                             onPatch={(patch) => onPatchSet(set.key, patch)}
                             onRemove={() => onRemoveSet(set.key)}

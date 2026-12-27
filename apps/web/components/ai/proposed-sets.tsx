@@ -1,7 +1,9 @@
 'use client'
 
 import { formatTarget } from '@/components/workouts/mesocycle-ai-shared'
+import { ProposedTechniqueLine } from '@/components/workouts/proposed-technique'
 import type { Units } from '@/lib/units'
+import type { ProposedTechnique } from '@/lib/workouts/set-technique'
 
 /** A proposed set, addressed positionally within its exercise entry. */
 export interface ProposedEntry {
@@ -15,6 +17,7 @@ export interface ProposedEntry {
         rpe: number | null
         rir: number | null
         notes: string | null
+        technique: ProposedTechnique | null
     }[]
 }
 
@@ -40,6 +43,7 @@ export function ProposedSets({ entries, units }: { entries: ProposedEntry[]; uni
                             >
                                 <span className="font-mono text-text-faint">{proposed.order}</span>
                                 <span>{formatTarget(proposed, units)}</span>
+                                <ProposedTechniqueLine technique={proposed.technique} units={units} />
                                 {proposed.notes ? <span className="text-text-dim">— {proposed.notes}</span> : null}
                             </li>
                         ))}
