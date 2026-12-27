@@ -91,6 +91,45 @@ async function anExerciseId(access: string): Promise<string> {
 }
 
 describe('Workouts CRUD via GraphQL', () => {
+    it('reorders the exercises, keeps their sets, and rejects an incomplete order', async () => {
+        const access = await registerUser('orderer@example.com')
+        const exerciseId = await anExerciseId(access)
+        const created = await gql(`mutation { createWorkoutSession { id } }`, access)
+        const sessionId: string = created.body.data.createWorkoutSession.id
+        const add = `mutation { addExerciseEntry(input: { sessionId: "${sessionId}", exerciseId: "${exerciseId}" }) { entries { id } } }`
+        await gql(add, access)
+        await gql(add, access)
+        const added = await gql(add, access)
+        const [a, b, c]: string[] = added.body.data.addExerciseEntry.entries.map((e: { id: string }) => e.id)
+        await gql(
+            `mutation { logSet(input: { sessionId: "${sessionId}", entryId: "${c}", weight: 100, reps: 5 }) { id } }`,
+            access,
+        )
+        const reorder = (ids: (string | undefined)[], cookie: string) =>
+            gql(
+                `mutation { reorderExerciseEntries(sessionId: "${sessionId}", entryIds: ${JSON.stringify(ids)}) { id } }`,
+                cookie,
+            )
+
+        const reordered = await reorder([c, a, b], access)
+        expect(reordered.body.errors).toBeUndefined()
+
+        const incomplete = await reorder([a, b], access)
+        expect(incomplete.body.errors[0].extensions.code).toBe('EXERCISE_ORDER_MISMATCH')
+        const stranger = await reorder([a, b, c], await registerUser('stranger@example.com'))
+        expect(stranger.body.errors[0].extensions.code).toBe('WORKOUT_SESSION_NOT_FOUND')
+
+        const read = await gql(
+            `query { workoutSession(id: "${sessionId}") { entries { id order sets { reps } } } }`,
+            access,
+        )
+        expect(read.body.data.workoutSession.entries).toEqual([
+            { id: c, order: 1, sets: [{ reps: 5 }] },
+            { id: a, order: 2, sets: [] },
+            { id: b, order: 3, sets: [] },
+        ])
+    })
+
     it('runs the full session lifecycle: create â†’ add exercise â†’ log/edit set â†’ complete â†’ read â†’ delete', async () => {
         const access = await registerUser('lifter@example.com')
         const exerciseId = await anExerciseId(access)

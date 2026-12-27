@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
+import { useToday } from '@/lib/hooks/use-today'
 import { computeRange, formatDay, formatRange, PERIOD_MODES, type PeriodMode } from '@/lib/workouts/period'
 
 export type StatusFilter = 'all' | 'planned' | 'completed'
@@ -86,7 +87,12 @@ export function useHistoryFilters(initialPeriod: PeriodMode = 'week') {
     const [from, setFrom] = useState(() => searchParams.get(PARAM.from) ?? '')
     const [to, setTo] = useState(() => searchParams.get(PARAM.to) ?? '')
 
-    const periodRange = useMemo(() => computeRange(periodMode, periodOffset), [periodMode, periodOffset])
+    // Tied to the current day so "this week" moves on without a reload.
+    const today = useToday()
+    const periodRange = useMemo(
+        () => computeRange(periodMode, periodOffset, new Date(`${today}T12:00:00`)),
+        [periodMode, periodOffset, today],
+    )
 
     // Effective ISO-date bounds (local calendar) before whole-day UTC framing.
     const rangeFrom = periodMode === 'custom' ? from : (periodRange?.from ?? '')

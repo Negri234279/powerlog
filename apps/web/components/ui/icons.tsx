@@ -146,6 +146,19 @@ export const Search = (p: SVGProps<SVGSVGElement>) => (
     </Icon>
 )
 
+/** Drag handle. */
+export const Grip = (p: SVGProps<SVGSVGElement>) => (
+    <Icon {...p}>
+        <path d="M5 9h14M5 15h14" />
+    </Icon>
+)
+
+export const ArrowsUpDown = (p: SVGProps<SVGSVGElement>) => (
+    <Icon {...p}>
+        <path d="M8 19V5M4.5 8.5 8 5l3.5 3.5M16 5v14M12.5 15.5 16 19l3.5-3.5" />
+    </Icon>
+)
+
 export const ChevronDown = (p: SVGProps<SVGSVGElement>) => (
     <Icon {...p}>
         <path d="m6 9 6 6 6-6" />

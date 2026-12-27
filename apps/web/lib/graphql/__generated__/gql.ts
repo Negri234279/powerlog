@@ -175,6 +175,7 @@ type Documents = {
     "\n    mutation CreateWorkoutSession($input: CreateWorkoutSessionInput) {\n        createWorkoutSession(input: $input) {\n            ...WorkoutSessionFields\n        }\n    }\n": typeof types.CreateWorkoutSessionDocument,
     "\n    mutation AddExerciseEntry($input: AddExerciseEntryInput!) {\n        addExerciseEntry(input: $input) {\n            ...WorkoutSessionFields\n        }\n    }\n": typeof types.AddExerciseEntryDocument,
     "\n    mutation RemoveExerciseEntry($sessionId: ID!, $entryId: ID!) {\n        removeExerciseEntry(sessionId: $sessionId, entryId: $entryId) {\n            ...WorkoutSessionFields\n        }\n    }\n": typeof types.RemoveExerciseEntryDocument,
+    "\n    mutation ReorderExerciseEntries($sessionId: ID!, $entryIds: [ID!]!) {\n        reorderExerciseEntries(sessionId: $sessionId, entryIds: $entryIds) {\n            ...WorkoutSessionFields\n        }\n    }\n": typeof types.ReorderExerciseEntriesDocument,
     "\n    mutation LogSet($input: LogSetInput!) {\n        logSet(input: $input) {\n            ...WorkoutSessionFields\n        }\n    }\n": typeof types.LogSetDocument,
     "\n    mutation UpdateSet($input: UpdateSetInput!) {\n        updateSet(input: $input) {\n            ...WorkoutSessionFields\n        }\n    }\n": typeof types.UpdateSetDocument,
     "\n    mutation CompleteSet($input: CompleteSetInput!) {\n        completeSet(input: $input) {\n            ...WorkoutSessionFields\n        }\n    }\n": typeof types.CompleteSetDocument,
@@ -345,6 +346,7 @@ const documents: Documents = {
     "\n    mutation CreateWorkoutSession($input: CreateWorkoutSessionInput) {\n        createWorkoutSession(input: $input) {\n            ...WorkoutSessionFields\n        }\n    }\n": types.CreateWorkoutSessionDocument,
     "\n    mutation AddExerciseEntry($input: AddExerciseEntryInput!) {\n        addExerciseEntry(input: $input) {\n            ...WorkoutSessionFields\n        }\n    }\n": types.AddExerciseEntryDocument,
     "\n    mutation RemoveExerciseEntry($sessionId: ID!, $entryId: ID!) {\n        removeExerciseEntry(sessionId: $sessionId, entryId: $entryId) {\n            ...WorkoutSessionFields\n        }\n    }\n": types.RemoveExerciseEntryDocument,
+    "\n    mutation ReorderExerciseEntries($sessionId: ID!, $entryIds: [ID!]!) {\n        reorderExerciseEntries(sessionId: $sessionId, entryIds: $entryIds) {\n            ...WorkoutSessionFields\n        }\n    }\n": types.ReorderExerciseEntriesDocument,
     "\n    mutation LogSet($input: LogSetInput!) {\n        logSet(input: $input) {\n            ...WorkoutSessionFields\n        }\n    }\n": types.LogSetDocument,
     "\n    mutation UpdateSet($input: UpdateSetInput!) {\n        updateSet(input: $input) {\n            ...WorkoutSessionFields\n        }\n    }\n": types.UpdateSetDocument,
     "\n    mutation CompleteSet($input: CompleteSetInput!) {\n        completeSet(input: $input) {\n            ...WorkoutSessionFields\n        }\n    }\n": types.CompleteSetDocument,
@@ -1012,6 +1014,10 @@ export function graphql(source: "\n    mutation AddExerciseEntry($input: AddExer
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n    mutation RemoveExerciseEntry($sessionId: ID!, $entryId: ID!) {\n        removeExerciseEntry(sessionId: $sessionId, entryId: $entryId) {\n            ...WorkoutSessionFields\n        }\n    }\n"): (typeof documents)["\n    mutation RemoveExerciseEntry($sessionId: ID!, $entryId: ID!) {\n        removeExerciseEntry(sessionId: $sessionId, entryId: $entryId) {\n            ...WorkoutSessionFields\n        }\n    }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n    mutation ReorderExerciseEntries($sessionId: ID!, $entryIds: [ID!]!) {\n        reorderExerciseEntries(sessionId: $sessionId, entryIds: $entryIds) {\n            ...WorkoutSessionFields\n        }\n    }\n"): (typeof documents)["\n    mutation ReorderExerciseEntries($sessionId: ID!, $entryIds: [ID!]!) {\n        reorderExerciseEntries(sessionId: $sessionId, entryIds: $entryIds) {\n            ...WorkoutSessionFields\n        }\n    }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

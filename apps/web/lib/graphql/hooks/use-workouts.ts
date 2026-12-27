@@ -38,6 +38,7 @@ import {
     ExerciseStatsDocument,
     LogSetDocument,
     RemoveExerciseEntryDocument,
+    ReorderExerciseEntriesDocument,
     RemoveSetDocument,
     StrengthProgressionDocument,
     TrainingDistributionDocument,
@@ -249,6 +250,17 @@ export function useRemoveExerciseEntry() {
     return useMutation({
         mutationFn: (vars: { sessionId: string; entryId: string }) => gqlRequest(RemoveExerciseEntryDocument, vars),
         onSuccess: (r) => cacheSession(qc, r.removeExerciseEntry),
+    })
+}
+
+export function useReorderExerciseEntries() {
+    const qc = useQueryClient()
+    return useMutation({
+        mutationFn: (vars: { sessionId: string; entryIds: string[] }) =>
+            gqlRequest(ReorderExerciseEntriesDocument, vars),
+        onSuccess: (r) => cacheSession(qc, r.reorderExerciseEntries),
+        // Rejected when the exercises changed meanwhile: reload them to retry.
+        onError: (_error, { sessionId }) => qc.invalidateQueries({ queryKey: ['workoutSession', sessionId] }),
     })
 }
 

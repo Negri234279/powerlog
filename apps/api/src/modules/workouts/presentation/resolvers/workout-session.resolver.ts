@@ -17,6 +17,7 @@ import { DeleteWorkoutSessionCommand } from '../../application/commands/delete-w
 import { LogSetCommand } from '../../application/commands/log-set/log-set.command'
 import { PlanWorkoutSessionCommand } from '../../application/commands/plan-workout-session/plan-workout-session.command'
 import { RemoveExerciseEntryCommand } from '../../application/commands/remove-exercise-entry/remove-exercise-entry.command'
+import { ReorderExerciseEntriesCommand } from '../../application/commands/reorder-exercise-entries/reorder-exercise-entries.command'
 import { RemoveSetCommand } from '../../application/commands/remove-set/remove-set.command'
 import { UpdateSetCommand, type EditableSetRaw } from '../../application/commands/update-set/update-set.command'
 import { UpdateWorkoutSessionCommand } from '../../application/commands/update-workout-session/update-workout-session.command'
@@ -49,6 +50,7 @@ import {
 import { WorkoutSessionType } from '../types/workout-session.type'
 
 const uuidArg = z.string().uuid()
+const entryIdsArg = z.array(z.string().uuid()).min(1).max(200)
 const limitArg = z.coerce.number().int().min(1).max(50).optional()
 const statusArg = z.enum(WORKOUT_STATUSES).optional()
 const isoDateArg = z.string().datetime().optional()
@@ -155,6 +157,18 @@ export class WorkoutSessionResolver {
         @Args('entryId', { type: () => ID }, new ZodValidationPipe(uuidArg)) entryId: string,
     ): Promise<WorkoutSessionView> {
         const command = new RemoveExerciseEntryCommand(user.userId, sessionId, entryId)
+        return this.commandBus.execute(command)
+    }
+
+    @Mutation(() => WorkoutSessionType, {
+        description: 'Reorder the exercises of a session; takes every entry id, in the wanted order.',
+    })
+    async reorderExerciseEntries(
+        @CurrentUser() user: AuthUser,
+        @Args('sessionId', { type: () => ID }, new ZodValidationPipe(uuidArg)) sessionId: string,
+        @Args('entryIds', { type: () => [ID] }, new ZodValidationPipe(entryIdsArg)) entryIds: string[],
+    ): Promise<WorkoutSessionView> {
+        const command = new ReorderExerciseEntriesCommand(user.userId, sessionId, entryIds)
         return this.commandBus.execute(command)
     }
 

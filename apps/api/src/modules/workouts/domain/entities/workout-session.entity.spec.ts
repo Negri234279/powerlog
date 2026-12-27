@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import {
     ConflictingIntensityError,
     ExerciseEntryNotFoundError,
+    ExerciseOrderMismatchError,
     WorkoutSetNotFoundError,
 } from '../errors/workouts.errors'
 import { RepsRangeVO } from '../value-objects/reps-range.vo'
@@ -201,6 +202,36 @@ describe('WorkoutSessionAggregate', () => {
         expect(() => session.removeEntry('nope', NOW)).toThrow(ExerciseEntryNotFoundError)
         expect(() => session.addSet('nope', { id: 's-x' }, NOW)).toThrow(ExerciseEntryNotFoundError)
         expect(() => session.updateSet('e-2', 'nope', {}, NOW)).toThrow(WorkoutSetNotFoundError)
+    })
+
+    it('reorders the entries, keeping their sets', () => {
+        const session = newSession()
+        for (const id of ['e-1', 'e-2', 'e-3']) session.addEntry({ id, exerciseId: `x-${id}` }, NOW)
+        session.addSet('e-3', { id: 's-1' }, NOW)
+
+        session.reorderEntries(['e-3', 'e-1', 'e-2'], LATER)
+
+        expect(session.entries.map((e) => [e.id, e.order])).toEqual([
+            ['e-3', 1],
+            ['e-1', 2],
+            ['e-2', 3],
+        ])
+        expect(session.entries[0]?.sets.map((s) => s.id)).toEqual(['s-1'])
+        expect(session.updatedAt).toEqual(LATER)
+    })
+
+    it.each([
+        ['missing an entry', ['e-1']],
+        ['with an unknown entry', ['e-1', 'nope']],
+        ['with a repeated entry', ['e-1', 'e-1']],
+        ['with a repeated extra entry', ['e-1', 'e-2', 'e-2']],
+    ])('rejects an order %s and leaves the session as it was', (_case, order) => {
+        const session = newSession()
+        session.addEntry({ id: 'e-1', exerciseId: 'x-1' }, NOW)
+        session.addEntry({ id: 'e-2', exerciseId: 'x-2' }, NOW)
+
+        expect(() => session.reorderEntries(order, LATER)).toThrow(ExerciseOrderMismatchError)
+        expect(session.entries.map((e) => e.id)).toEqual(['e-1', 'e-2'])
     })
 
     it('completes the session', () => {

@@ -18,6 +18,7 @@ import { UpdateMesocycleHandler } from './commands/update-mesocycle/update-mesoc
 import { PlanSessionFromTemplateHandler } from './commands/plan-session-from-template/plan-session-from-template.handler'
 import { PlanWorkoutSessionHandler } from './commands/plan-workout-session/plan-workout-session.handler'
 import { RemoveExerciseEntryHandler } from './commands/remove-exercise-entry/remove-exercise-entry.handler'
+import { ReorderExerciseEntriesHandler } from './commands/reorder-exercise-entries/reorder-exercise-entries.handler'
 import { RemoveSetHandler } from './commands/remove-set/remove-set.handler'
 import { UpdateExerciseHandler } from './commands/update-exercise/update-exercise.handler'
 import { ApplySessionPlanHandler } from './commands/apply-session-plan/apply-session-plan.handler'
@@ -53,6 +54,7 @@ export const WORKOUTS_COMMAND_HANDLERS = [
     CreateWorkoutSessionHandler,
     AddExerciseEntryHandler,
     RemoveExerciseEntryHandler,
+    ReorderExerciseEntriesHandler,
     LogSetHandler,
     UpdateSetHandler,
     CompleteSetHandler,
