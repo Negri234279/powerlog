@@ -12,6 +12,8 @@ import { FakeCoachLinks } from '../../../../../../tests/doubles/shared'
 import { ExerciseMother, WorkoutSessionMother } from '../../../../../../tests/mothers/workouts'
 import type { WorkoutSessionAggregate } from '../../../domain/entities/workout-session.entity'
 import type { ExerciseSessionHistoryRow } from '../../ports/exercise-session-history.read-model'
+import { RpeRangeVO } from '../../../domain/value-objects/rpe-range.vo'
+import { RpeVO } from '../../../domain/value-objects/rpe.vo'
 import { GetSessionPlanContextHandler } from './get-session-plan-context.handler'
 
 const USER_ID = randomUUID()
@@ -124,6 +126,21 @@ describe('GetSessionPlanContextHandler', () => {
                 technique: null,
             },
         ])
+    })
+
+    it('hands over the intensity the set was planned with, not one already logged', async () => {
+        const session = plannedSession()
+        session.updateSet(
+            session.entries[0]!.id,
+            session.entries[0]!.sets[0]!.id,
+            { plannedRpe: RpeRangeVO.create(7, 8), rpe: RpeVO.create(9.5) },
+            NOW,
+        )
+        await sessions.save(session)
+
+        const context = await buildHandler().execute(new GetSessionPlanContextQuery(USER_ID, session.id, 6))
+
+        expect(context?.exercises[0]?.sets[0]).toMatchObject({ rpe: 7, rir: null })
     })
 
     it('narrows to a single exercise entry when one is named', async () => {

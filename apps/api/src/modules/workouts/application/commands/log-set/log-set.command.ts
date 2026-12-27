@@ -13,6 +13,8 @@ export interface SetInputRaw {
     unit?: string | null
     plannedWeight?: string | null
     plannedReps?: string | null
+    plannedRpe?: string | null
+    plannedRir?: string | null
     weight?: number | null
     reps?: number | null
     rpe?: number | null
