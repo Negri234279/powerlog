@@ -43,3 +43,26 @@ shared across fixtures in `_catalog.json`.
 The deterministic half — the validator (`collect-violations.ts`) — is covered by
 `collect-violations.spec.ts`, which **does** run in CI. Only the provider call is
 manual.
+
+# Session eval
+
+`sessions/` measures the **session** planner and compares two states of it. The
+15 cases (`session-cases.ts`) are invented athletes; each says what a coach would
+insist on. Every case goes through the app's own `SetPrescriber`, so any change to
+the prompt, the parser or the loads is what gets measured.
+
+```bash
+cd apps/api
+ANTHROPIC_API_KEY=... pnpm ai:eval:sessions run base        # 15 cases × 3 runs
+# change the prompt, the context, the model...
+ANTHROPIC_API_KEY=... pnpm ai:eval:sessions run nuevo
+pnpm ai:eval:sessions compare base nuevo                    # no key needed
+```
+
+Options for `run`: `--model`, `--provider`, `--runs`, `--case <name>`. Results and
+the Markdown report go to `apps/api/out/ai-eval/` (git-ignored).
+
+- The score weighs safety 50 %, fit to the athlete 30 % and progression 20 %.
+- An unusable answer scores 0. A provider failure is left out.
+- A difference smaller than the spread between runs is reported as a tie.
+- Rules catch bad plans; they cannot tell a good plan from a great one.
