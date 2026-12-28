@@ -5,11 +5,13 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { GetSessionPlanContextQuery } from '../../../../../shared/contracts/get-session-plan-context.query'
 import {
     InMemoryExerciseRepository,
+    InMemoryMesocycleRepository,
     InMemoryWorkoutSessionRepository,
     StubExerciseSessionHistoryReadModel,
+    StubMuscleVolumeReadModel,
 } from '../../../../../../tests/doubles/workouts'
 import { FakeCoachLinks } from '../../../../../../tests/doubles/shared'
-import { ExerciseMother, WorkoutSessionMother } from '../../../../../../tests/mothers/workouts'
+import { ExerciseMother, MesocycleMother, WorkoutSessionMother } from '../../../../../../tests/mothers/workouts'
 import type { WorkoutSessionAggregate } from '../../../domain/entities/workout-session.entity'
 import type { ExerciseSessionHistoryRow } from '../../ports/exercise-session-history.read-model'
 import { RpeRangeVO } from '../../../domain/value-objects/rpe-range.vo'
@@ -20,10 +22,14 @@ const USER_ID = randomUUID()
 const EXERCISE_ID = randomUUID()
 const NOW = new Date('2026-01-01T00:00:00.000Z')
 
-function plannedSession(overrides: { userId?: string; plannedByUserId?: string } = {}): WorkoutSessionAggregate {
+function plannedSession(
+    overrides: { userId?: string; plannedByUserId?: string; mesocycleId?: string; mesocycleWeek?: number } = {},
+): WorkoutSessionAggregate {
     const session = WorkoutSessionMother.empty({
         userId: overrides.userId ?? USER_ID,
         plannedByUserId: overrides.plannedByUserId ?? null,
+        mesocycleId: overrides.mesocycleId,
+        mesocycleWeek: overrides.mesocycleWeek,
         status: 'planned',
         notes: 'heavy day',
     })
@@ -50,6 +56,7 @@ const historyRow = (): ExerciseSessionHistoryRow => ({
             rpe: 8,
             rir: null,
             e1rmKg: 118.5,
+            outcome: 'failed',
             notes: 'felt smooth',
             technique: null,
         },
@@ -61,14 +68,19 @@ describe('GetSessionPlanContextHandler', () => {
     let exercises: InMemoryExerciseRepository
     let history: StubExerciseSessionHistoryReadModel
     let coachLinks: FakeCoachLinks
+    let mesocycles: InMemoryMesocycleRepository
+    let volume: StubMuscleVolumeReadModel
 
-    const buildHandler = () => new GetSessionPlanContextHandler(sessions, exercises, history, coachLinks)
+    const buildHandler = () =>
+        new GetSessionPlanContextHandler(sessions, exercises, history, coachLinks, mesocycles, volume)
 
     beforeEach(() => {
         sessions = new InMemoryWorkoutSessionRepository()
         exercises = new InMemoryExerciseRepository([ExerciseMother.create({ id: EXERCISE_ID, name: 'Back Squat' })])
         history = new StubExerciseSessionHistoryReadModel([historyRow()])
         coachLinks = new FakeCoachLinks()
+        mesocycles = new InMemoryMesocycleRepository()
+        volume = new StubMuscleVolumeReadModel()
     })
 
     it('names the lift and carries the session’s own notes', async () => {
@@ -94,6 +106,63 @@ describe('GetSessionPlanContextHandler', () => {
         expect(past?.sessionNotes).toBe('slept badly')
         expect(past?.exerciseNotes).toBe('belt from set 2')
         expect(past?.sets[0]?.notes).toBe('felt smooth')
+    })
+
+    it('says how each past set was planned and whether it was failed', async () => {
+        const session = plannedSession()
+        await sessions.save(session)
+
+        const context = await buildHandler().execute(new GetSessionPlanContextQuery(USER_ID, session.id, 6))
+
+        expect(context?.exercises[0]?.history[0]?.sets[0]).toMatchObject({
+            plannedWeightKg: 100,
+            plannedReps: 5,
+            outcome: 'failed',
+        })
+    })
+
+    it('places the session in the week of the block it came from', async () => {
+        const mesocycle = MesocycleMother.withTree(EXERCISE_ID, { ownerId: USER_ID })
+        await mesocycles.save(mesocycle)
+        const session = plannedSession({ mesocycleId: mesocycle.id, mesocycleWeek: 2 })
+        await sessions.save(session)
+
+        const context = await buildHandler().execute(new GetSessionPlanContextQuery(USER_ID, session.id, 6))
+
+        expect(context?.block).toEqual({
+            name: 'Hypertrophy Block',
+            goal: 'hypertrophy',
+            notes: 'Accumulation',
+            week: 2,
+            totalWeeks: 2,
+            weekLabel: 'Week 2',
+            weekNotes: null,
+        })
+    })
+
+    it('has no block when the mesocycle is gone, or there never was one', async () => {
+        const orphan = plannedSession({ mesocycleId: randomUUID(), mesocycleWeek: 1 })
+        const loose = plannedSession()
+        await sessions.save(orphan)
+        await sessions.save(loose)
+
+        for (const session of [orphan, loose]) {
+            const context = await buildHandler().execute(new GetSessionPlanContextQuery(USER_ID, session.id, 6))
+            expect(context?.block).toBeNull()
+        }
+    })
+
+    it('gives the owner’s recent volume, only for the muscles being trained', async () => {
+        const quads = { muscle: 'quads', last7Days: 18, usualPerWeek: 10 }
+        volume = new StubMuscleVolumeReadModel([quads, { muscle: 'biceps', last7Days: 6, usualPerWeek: 6 }])
+        exercises = new InMemoryExerciseRepository([ExerciseMother.create({ id: EXERCISE_ID, primaryMuscle: 'quads' })])
+        const session = plannedSession()
+        await sessions.save(session)
+
+        const context = await buildHandler().execute(new GetSessionPlanContextQuery(USER_ID, session.id, 6))
+
+        expect(context?.muscleVolume).toEqual([quads])
+        expect(volume.lastFilter).toEqual({ userId: USER_ID, before: session.performedAt })
     })
 
     it('excludes the session being programmed from its own history', async () => {
@@ -155,6 +224,8 @@ describe('GetSessionPlanContextHandler', () => {
 
         expect(context?.exercises).toHaveLength(1)
         expect(context?.exercises[0]?.entryId).toBe(target)
+        // Named all the same, so it is never proposed as something new.
+        expect(context?.otherExercises).toMatchObject([{ entryId: other.id, exerciseId: other.exerciseId }])
     })
 
     it('returns no exercises for an entry that is not in the session', async () => {

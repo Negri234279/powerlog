@@ -20,10 +20,10 @@
 | IA.3      | ✅     | Contabilidad de caché **ambos**; caché del catálogo activo **solo mesociclo**; refine usa el modelo del draft **ambos**. |
 | IA.4      | ⛔     | Structured outputs. **Riesgo alto**: hay que verificar `output_config`/`response_format` contra los SDKs en vivo. |
 | IA.5      | ✅     | Cargas en backend. **Solo mesociclo** (la sesión sigue pidiéndole los kilos al modelo).            |
-| IA.6      | ⛔     | Contexto (equipamiento/nivel/lesiones). **Bloqueado** por las decisiones de perfil abiertas.       |
+| IA.6      | ⛔     | Contexto. Hecho en **sesiones** (bloque, volumen por músculo, tendencia, días sin entrenar y series falladas) y en **mesociclo** (fuerza reciente y volumen por músculo). **Bloqueado** el perfil (equipamiento/nivel/lesiones) por las decisiones abiertas. |
 | IA.7      | ✅     | Progresión multi‑semana + expansión en backend. **Mesociclo** (backend + cliente web).             |
 | IA.8      | 🟡     | **Parte 1 (modelo por tarea) hecha, ambos.** Parte 2 (capacidades/`thinking` vía Models API) pendiente — riesgo SDK. |
-| golden‑set| ✅     | `ai:eval` + colector determinista testeado. **Solo mesociclo.**                                    |
+| golden‑set| ✅     | Sustituido por dos comparadores con nota: `ai:eval:sessions` y `ai:eval:mesocycles` (ver `__eval__/README.md`). Lo que abajo se dice de `ai:eval`, `collect-violations` y `__fixtures__/golden/` es histórico.                                    |
 
 **Qué toca cada cosa — mesociclo vs sesión.** Las mejoras de *infraestructura*
 llegaron a ambos; las de *calidad de contenido* se concentraron en el mesociclo:
@@ -789,6 +789,10 @@ thinking, uno moderno con effort activo, y coste/latencia por tarea medidos.
 - **RAG sobre literatura de entrenamiento.** Suena bien y casi nunca supera a
   meter las reglas en el system prompt, que además es cacheable y auditable.
   Reconsiderar solo si el validador de IA.2 se vuelve inmanejable.
+- **Base vectorial, MCP o agente para buscar ejercicios.** El catálogo entero
+  (274 ejercicios, ~7k tokens) va en el prompt, con caché, cuando el atleta escribe
+  algo; el modelo elige por slug y la app rechaza lo que no exista. Reconsiderar si
+  el catálogo pasa de unos miles de ejercicios.
 - **Feedback explícito del atleta sobre el draft** (pulgar arriba/abajo, "esto no
   me sirve porque..."). Sería la mejor señal de calidad de todas, mejor que las
   proxies de IA.1, pero es UI y producto, no IA.

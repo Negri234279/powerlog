@@ -26,7 +26,7 @@ import { backParam } from '@/lib/workouts/back-param'
 import { formatRange, groupByWeek } from '@/lib/workouts/period'
 import { formatPerformedSegments, formatPlannedSegments } from '@/lib/workouts/set-technique'
 import { useHistoryFilters } from '@/lib/workouts/use-history-filters'
-import { formatRange as formatTargetRange, formatWeightRange } from '@/lib/range'
+import { formatPlannedWork, formatWork } from '@/lib/range'
 import { formatWeight, type Units, unitsOf } from '@/lib/units'
 import { EditSessionModal } from '@/components/workouts/edit-session-modal'
 import { HistoryFilterBar } from '@/components/workouts/history-filter-bar'
@@ -72,15 +72,16 @@ function Stat({ label, value }: { label: string; value: string | number }) {
 
 function SetLine({ set, units }: { set: WorkoutSetData; units: Units }) {
     const t = useTranslations('workouts')
-    const hasActual = set.weightKg !== null && set.reps !== null
+    // Reps are what says it was done: a bodyweight set has no weight to note.
+    const hasActual = set.reps !== null
     const intensity = set.rpe !== null ? `RPE ${set.rpe}` : set.rir !== null ? `RIR ${set.rir}` : null
     // Once actuals are logged, still surface the programmed target alongside them.
     const hasPlanned = set.plannedWeightKg !== null || set.plannedReps !== null
     // Done: the single numbers lifted. Planned: the ranges programmed (`50-55 × 5-8`).
     const main = hasActual
-        ? `${formatWeight(set.weightKg, units)} × ${set.reps}`
+        ? formatWork(set.weightKg ?? 0, formatWeight(set.weightKg, units), String(set.reps))
         : set.plannedWeightKg && set.plannedReps
-          ? `${formatWeightRange(set.plannedWeightKg, units)} ${units} × ${formatTargetRange(set.plannedReps)}`
+          ? formatPlannedWork(set.plannedWeightKg, set.plannedReps, units)
           : null
 
     return (
@@ -103,8 +104,7 @@ function SetLine({ set, units }: { set: WorkoutSetData; units: Units }) {
             </span>
             {hasActual && hasPlanned ? (
                 <span className="font-mono text-xs text-text-faint">
-                    {t('planPrefix')} {formatWeightRange(set.plannedWeightKg, units, '—')} {units} ×{' '}
-                    {formatTargetRange(set.plannedReps, { empty: '—' })}
+                    {t('planPrefix')} {formatPlannedWork(set.plannedWeightKg, set.plannedReps, units)}
                 </span>
             ) : null}
             {intensity ? <span className="text-text-dim">{intensity}</span> : null}

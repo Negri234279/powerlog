@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { and, desc, eq, isNotNull, ne, type SQL, sql } from 'drizzle-orm'
+import { and, desc, eq, ne, type SQL, sql } from 'drizzle-orm'
 
 import { type Database, DRIZZLE } from '../../../../../database/database.module'
 import {
@@ -9,9 +9,11 @@ import {
     type ExerciseSessionHistorySet,
 } from '../../../application/ports/exercise-session-history.read-model'
 import type { WorkoutStatus } from '../../../domain/workout-status'
+import { exercises } from '../schema/exercises.schema'
 import { workoutExerciseEntries } from '../schema/workout-exercise-entries.schema'
 import { workoutSessions } from '../schema/workout-sessions.schema'
 import { workoutSets } from '../schema/workout-sets.schema'
+import { isPerformedSet, performedWeightKg } from './performed-set'
 
 @Injectable()
 export class DrizzleExerciseSessionHistoryReadModel extends ExerciseSessionHistoryReadModel {
@@ -24,9 +26,6 @@ export class DrizzleExerciseSessionHistoryReadModel extends ExerciseSessionHisto
             eq(workoutSessions.userId, filter.userId),
             eq(workoutSessions.status, 'completed'),
             eq(workoutExerciseEntries.exerciseId, filter.exerciseId),
-            // Only performed sets — a set needs both weight and reps to be a mark.
-            isNotNull(workoutSets.weightKg),
-            isNotNull(workoutSets.reps),
         ]
         if (filter.excludeSessionId) conditions.push(ne(workoutSessions.id, filter.excludeSessionId))
 
@@ -38,11 +37,12 @@ export class DrizzleExerciseSessionHistoryReadModel extends ExerciseSessionHisto
             'plannedWeightKgMax', ${workoutSets.plannedWeightKgMax},
             'plannedRepsMin', ${workoutSets.plannedRepsMin},
             'plannedRepsMax', ${workoutSets.plannedRepsMax},
-            'weightKg', ${workoutSets.weightKg},
+            'weightKg', ${performedWeightKg},
             'reps', ${workoutSets.reps},
             'rpe', ${workoutSets.rpe},
             'rir', ${workoutSets.rir},
             'e1rmKg', ${workoutSets.e1rmKg},
+            'outcome', ${workoutSets.outcome},
             'notes', ${workoutSets.notes},
             'technique', ${workoutSets.technique}
         ) order by ${workoutExerciseEntries.order}, ${workoutSets.order})`
@@ -67,7 +67,8 @@ export class DrizzleExerciseSessionHistoryReadModel extends ExerciseSessionHisto
             .from(workoutSessions)
             .innerJoin(workoutExerciseEntries, eq(workoutExerciseEntries.sessionId, workoutSessions.id))
             .innerJoin(workoutSets, eq(workoutSets.entryId, workoutExerciseEntries.id))
-            .where(and(...conditions))
+            .innerJoin(exercises, eq(exercises.id, workoutExerciseEntries.exerciseId))
+            .where(and(isPerformedSet, ...conditions))
             .groupBy(workoutSessions.id)
             .orderBy(desc(workoutSessions.performedAt), desc(workoutSessions.id))
             .limit(filter.limit)
@@ -89,6 +90,7 @@ export class DrizzleExerciseSessionHistoryReadModel extends ExerciseSessionHisto
                 rpe: set.rpe === null ? null : Number(set.rpe),
                 rir: set.rir === null ? null : Number(set.rir),
                 e1rmKg: set.e1rmKg === null ? null : Number(set.e1rmKg),
+                outcome: set.outcome ?? null,
                 notes: set.notes ?? null,
                 technique: set.technique ?? null,
             })),

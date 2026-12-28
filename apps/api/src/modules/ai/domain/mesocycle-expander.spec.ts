@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { DraftMesocycleDay, DraftMesocycleSet, MesocycleProgression } from './entities/ai-mesocycle-draft.entity'
 import { DEFAULT_PROGRESSION } from './entities/ai-mesocycle-draft.entity'
-import { type ExpansionContext, expandMicrocycles } from './mesocycle-expander'
+import { type ExpansionContext, MAX_ADDED_SETS, expandMicrocycles } from './mesocycle-expander'
 
 const set = (overrides: Partial<DraftMesocycleSet> = {}): DraftMesocycleSet => ({
     order: 1,
@@ -21,7 +21,6 @@ const templateWith = (slug: string, sets: DraftMesocycleSet[]): DraftMesocycleDa
 const context = (overrides: Partial<ExpansionContext> = {}): ExpansionContext => ({
     e1rmBySlug: new Map([['squat', 200]]),
     equipmentBySlug: new Map([['squat', 'barbell']]),
-    categoryBySlug: new Map([['squat', 'squat']]),
     ...overrides,
 })
 
@@ -67,7 +66,7 @@ describe('expandMicrocycles', () => {
         expect(firstExercise(weeks[3]!).sets[0]?.plannedWeightKg).toBe(150) // base load, not progressed
     })
 
-    it('adds sets to a compound each working week, but not to an isolation lift', () => {
+    it('adds sets each working week to the lift that opens the day, and to no other', () => {
         const template = [
             {
                 dayOffset: 0,
@@ -81,9 +80,9 @@ describe('expandMicrocycles', () => {
                         sets: [set(), set({ order: 2 })],
                     },
                     {
-                        exerciseId: 'id-curl',
-                        slug: 'curl',
-                        name: 'curl',
+                        exerciseId: 'id-row',
+                        slug: 'row',
+                        name: 'row',
                         notes: null,
                         sets: [set(), set({ order: 2 })],
                     },
@@ -93,11 +92,7 @@ describe('expandMicrocycles', () => {
         const ctx = context({
             equipmentBySlug: new Map([
                 ['squat', 'barbell'],
-                ['curl', 'dumbbell'],
-            ]),
-            categoryBySlug: new Map([
-                ['squat', 'squat'],
-                ['curl', 'arms'],
+                ['row', 'barbell'],
             ]),
             e1rmBySlug: new Map([['squat', 200]]),
         })
@@ -107,7 +102,18 @@ describe('expandMicrocycles', () => {
 
         expect(weeks[0]!.days[0]!.exercises[0]!.sets).toHaveLength(2)
         expect(weeks[2]!.days[0]!.exercises[0]!.sets).toHaveLength(4) // squat: 2 + 1×2
-        expect(weeks[2]!.days[0]!.exercises[1]!.sets).toHaveLength(2) // curl: unchanged
+        expect(weeks[2]!.days[0]!.exercises[1]!.sets).toHaveLength(2) // row: unchanged
+    })
+
+    it('stops adding sets after a few, however long the block', () => {
+        const weeks = expandMicrocycles(
+            templateWith('squat', [set(), set({ order: 2 })]),
+            progression({ weeklySetIncrement: 1 }),
+            12,
+            context(),
+        )
+
+        expect(firstExercise(weeks[11]!).sets).toHaveLength(2 + MAX_ADDED_SETS)
     })
 
     it('climbs the RPE and recomputes the load from the e1RM for rpe_ramp', () => {

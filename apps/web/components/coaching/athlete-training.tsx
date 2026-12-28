@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn'
 import { type AthleteHistoryItem, useAthleteHistory, useAthleteSession } from '@/lib/graphql/hooks/use-athlete'
 import { useExercises } from '@/lib/graphql/hooks/use-workouts'
 import { formatSessionDate } from '@/lib/format-date'
-import { formatRange as formatTargetRange, formatWeightRange } from '@/lib/range'
+import { formatPlannedWork, formatRange as formatTargetRange, formatWork } from '@/lib/range'
 import { formatWeight, type Units } from '@/lib/units'
 import { backParam } from '@/lib/workouts/back-param'
 import { formatRange, groupByWeek } from '@/lib/workouts/period'
@@ -77,13 +77,14 @@ function SessionPanel({
                             <p className="text-xs text-text-faint">{t('noSets')}</p>
                         ) : (
                             entry.sets.map((set) => {
-                                const logged = set.weightKg !== null && set.reps !== null
+                                // Reps are what says it was done: a bodyweight set has no weight to note.
+                                const logged = set.reps !== null
                                 // Done: the single numbers lifted. Planned: the ranges
                                 // programmed (`50-55 × 5-8`), shown until the set is done.
                                 const main = logged
-                                    ? `${formatWeight(set.weightKg, units)} × ${set.reps}`
+                                    ? formatWork(set.weightKg ?? 0, formatWeight(set.weightKg, units), String(set.reps))
                                     : set.plannedWeightKg && set.plannedReps
-                                      ? `${formatWeightRange(set.plannedWeightKg, units)} ${units} × ${formatTargetRange(set.plannedReps)}`
+                                      ? formatPlannedWork(set.plannedWeightKg, set.plannedReps, units)
                                       : null
                                 const intensity = logged
                                     ? set.rpe !== null

@@ -4,6 +4,7 @@ import { Entitlements } from '../../../../../shared/contracts/entitlements'
 import { SessionPlanContextReader } from '../../../../../shared/contracts/session-plan-context'
 import { SessionNotProgrammableError } from '../../../domain/errors/ai-plan.errors'
 import { AiGenerationQueueing } from '../../services/ai-generation-queueing.service'
+import { canBeProgrammed } from '../../services/draft-plan'
 import { SetPrescriber } from '../../services/set-prescriber.service'
 import type { AiGenerationView } from '../../views/ai-generation.view'
 import { QueueSessionPlanGenerationCommand } from './queue-session-plan-generation.command'
@@ -35,7 +36,9 @@ export class QueueSessionPlanGenerationHandler implements ICommandHandler<
         // yours to manage reads as null) and it says WHOSE session this is — which
         // decides the plan that pays for the AI below.
         const context = await this.context.read(command.userId, command.sessionId, command.entryId ?? undefined)
-        if (!context || context.exercises.length === 0) throw new SessionNotProgrammableError()
+        if (!canBeProgrammed(context, { entryId: command.entryId, hasRequest: Boolean(command.extraInfo) })) {
+            throw new SessionNotProgrammableError()
+        }
 
         const audience = context.ownerId === command.userId ? 'athlete' : 'coach'
         await this.entitlements.assertFeature(command.userId, audience, 'ai')

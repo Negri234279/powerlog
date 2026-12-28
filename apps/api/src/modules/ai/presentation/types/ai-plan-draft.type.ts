@@ -30,6 +30,16 @@ export class AiPlanDraftSetType {
     technique!: AiDraftTechniqueType | null
 }
 
+/** An exercise the proposal brings into the session. */
+@ObjectType('AiPlanAddedExercise')
+export class AiPlanAddedExerciseType {
+    @Field(() => ID, { description: 'The entry it will have once accepted; its sets already use it.' })
+    entryId!: string
+
+    @Field(() => ID)
+    exerciseId!: string
+}
+
 /** One turn of the conversation attached to the draft. */
 @ObjectType('AiPlanDraftMessage')
 export class AiPlanDraftMessageType {
@@ -72,6 +82,9 @@ export class AiPlanDraftType {
 
     @Field(() => [AiPlanDraftSetType])
     sets!: AiPlanDraftSetType[]
+
+    @Field(() => [AiPlanAddedExerciseType], { description: 'Exercises the session does not have yet.' })
+    addedExercises!: AiPlanAddedExerciseType[]
 
     @Field(() => [AiPlanDraftMessageType])
     messages!: AiPlanDraftMessageType[]

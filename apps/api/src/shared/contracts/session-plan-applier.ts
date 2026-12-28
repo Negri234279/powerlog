@@ -10,7 +10,7 @@ import type { PrescribedTechnique } from './prescribed-technique'
  * Sets are addressed **positionally within an exercise entry**, because the
  * model decides how many working sets a day should have: position `n` fills the
  * entry's nth existing set, and positions past the end create new planned sets.
- * The plan never deletes or reorders anything the athlete already has, only
+ * It may also bring new exercises (`AddedExercise`). The plan never deletes or reorders anything the athlete already has, only
  * fills targets in — and it cannot touch a session that is no longer `planned`.
  */
 export interface PrescribedSet {
@@ -28,9 +28,20 @@ export interface PrescribedSet {
     notes: string | null
 }
 
+/**
+ * An exercise the plan brings into the session. Its entry id is chosen when it is
+ * proposed, so its sets are addressed like any other's before the entry exists.
+ */
+export interface AddedExercise {
+    entryId: string
+    exerciseId: string
+}
+
 export interface SessionPlanInput {
     userId: string
     sessionId: string
+    /** Created at the end of the session, in this order, before the sets are written. */
+    addedExercises: AddedExercise[]
     sets: PrescribedSet[]
 }
 

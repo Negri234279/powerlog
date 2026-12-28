@@ -49,6 +49,8 @@ export const MesocycleDesignContextMother = {
         return {
             catalog: overrides.catalog ?? catalog.map((exercise) => ({ ...exercise })),
             strength: overrides.strength ?? strength.map((lift) => ({ ...lift })),
+            muscleVolume: overrides.muscleVolume ?? [],
+            today: overrides.today ?? new Date('2026-07-10T08:00:00.000Z'),
         }
     },
 

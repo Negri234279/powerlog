@@ -6,11 +6,13 @@ import type { MesocycleDesignContext } from '../../../../../shared/contracts/mes
 import { NotLinkedToAthleteError } from '../../../domain/errors/workouts.errors'
 import { ExerciseRepository } from '../../../domain/repositories/exercise.repository'
 import { AthleteStrengthReadModel } from '../../ports/athlete-strength.read-model'
+import { Clock } from '../../ports/clock.port'
+import { MuscleVolumeReadModel } from '../../ports/muscle-volume.read-model'
 
 /**
  * Assembles what the AI module needs to design a training block: the whole
- * exercise catalog, and how strong this athlete is on the lifts they have
- * trained. Workouts owns both, so it builds the snapshot itself; the AI module
+ * exercise catalog, how strong this athlete is on the lifts they have trained,
+ * and how much they have been training each muscle. Workouts owns both, so it builds the snapshot itself; the AI module
  * never reaches into the schema.
  *
  * The catalog is served with its **canonical English names**, deliberately
@@ -32,15 +34,20 @@ export class GetMesocycleDesignContextHandler implements IQueryHandler<
     constructor(
         private readonly exercises: ExerciseRepository,
         private readonly strength: AthleteStrengthReadModel,
+        private readonly muscleVolume: MuscleVolumeReadModel,
         private readonly coachLinks: CoachLinks,
+        private readonly clock: Clock,
     ) {}
 
     async execute(query: GetMesocycleDesignContextQuery): Promise<MesocycleDesignContext> {
         const trainee = await this.resolveTrainee(query)
 
-        const [catalog, strength] = await Promise.all([
+        const today = this.clock.now()
+
+        const [catalog, strength, muscleVolume] = await Promise.all([
             this.exercises.findAll(),
             this.strength.forUser(trainee, query.strengthLimit),
+            this.muscleVolume.forUser({ userId: trainee, before: today }),
         ])
 
         return {
@@ -53,6 +60,8 @@ export class GetMesocycleDesignContextHandler implements IQueryHandler<
                 primaryMuscle: exercise.primaryMuscle,
             })),
             strength: strength.map((lift) => ({ ...lift })),
+            muscleVolume: muscleVolume.map((row) => ({ ...row })),
+            today,
         }
     }
 

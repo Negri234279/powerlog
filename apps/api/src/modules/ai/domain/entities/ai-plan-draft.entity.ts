@@ -1,4 +1,5 @@
 import type { PrescribedTechnique } from '../../../../shared/contracts/prescribed-technique'
+import type { AddedExercise } from '../../../../shared/contracts/session-plan-applier'
 import { AiPlanDraftNotOpenError } from '../errors/ai-plan.errors'
 import { assertIntensityIsUnambiguous } from '../plan-intensity'
 import type { AiProviderVO } from '../value-objects/ai-provider.vo'
@@ -40,12 +41,16 @@ export interface AiPlanDraftProps {
     model: string
     status: PlanDraftStatusVO
     sets: PlanDraftSet[]
+    /** Exercises the athlete asked for that the session doesn't have. Created on accept. */
+    addedExercises: AddedExercise[]
     messages: AiPlanMessageEntity[]
     /**
      * The resolved draft this one was forked from, if any. Provenance only — the
      * fork stands on its own, so nothing about it reads through the parent.
      */
     parentDraftId: string | null
+    /** Which instructions produced the current sets. Null for drafts from before this was kept. */
+    promptVersion: number | null
     createdAt: Date
     updatedAt: Date
 }
@@ -73,6 +78,7 @@ export class AiPlanDraftAggregate {
         provider: AiProviderVO
         model: string
         sets: PlanDraftSet[]
+        addedExercises?: AddedExercise[]
         /** The model's rationale for this first proposal. */
         rationale: string
         rationaleId: string
@@ -80,6 +86,7 @@ export class AiPlanDraftAggregate {
         request?: { id: string; content: string }
         /** Set when this draft continues a resolved one. */
         parentDraftId?: string | null
+        promptVersion: number | null
         now: Date
     }): AiPlanDraftAggregate {
         assertIntensityIsUnambiguous(input.sets)
@@ -104,6 +111,7 @@ export class AiPlanDraftAggregate {
             model: input.model,
             status: PlanDraftStatusVO.open(),
             sets: input.sets,
+            addedExercises: input.addedExercises ?? [],
             // The athlete's request comes first, so the thread reads as the
             // conversation it was.
             messages: [
@@ -116,6 +124,7 @@ export class AiPlanDraftAggregate {
                 }),
             ],
             parentDraftId: input.parentDraftId ?? null,
+            promptVersion: input.promptVersion,
             createdAt: input.now,
             updatedAt: input.now,
         })
@@ -131,10 +140,16 @@ export class AiPlanDraftAggregate {
      * The source may be in any state. Forking an *open* draft is allowed and
      * harmless; what the caller must not do is leave two open drafts on one
      * session, which the partial unique index would refuse anyway.
+     *
+     * An exercise the source added may be in the session by now (it was accepted):
+     * from then on it is one of the session's own. A draft about a single other
+     * exercise has no say over it any more, so its sets are left behind.
      */
     static fork(input: {
         id: string
         source: AiPlanDraftAggregate
+        /** Every entry the session holds today. */
+        sessionEntryIds: readonly string[]
         /** The caller's current provider — a fork may well run on a different model. */
         provider: AiProviderVO
         model: string
@@ -142,6 +157,10 @@ export class AiPlanDraftAggregate {
         now: Date
     }): AiPlanDraftAggregate {
         const source = input.source
+        const settled = new Set(
+            source.addedExercises.map(({ entryId }) => entryId).filter((id) => input.sessionEntryIds.includes(id)),
+        )
+        const sets = source.entryId ? source.sets.filter((set) => !settled.has(set.entryId)) : source.sets
 
         return AiPlanDraftAggregate.create({
             id: input.id,
@@ -150,10 +169,13 @@ export class AiPlanDraftAggregate {
             entryId: source.entryId,
             provider: input.provider,
             model: input.model,
-            sets: source.sets.map((set) => ({ ...set })),
+            sets: sets.map((set) => ({ ...set })),
+            addedExercises: source.addedExercises.filter(({ entryId }) => !settled.has(entryId)),
             rationale: source.lastRationale,
             rationaleId: input.rationaleId,
             parentDraftId: source.id,
+            // The sets are the source's until someone asks for a change.
+            promptVersion: source.promptVersion,
             now: input.now,
         })
     }
@@ -181,11 +203,17 @@ export class AiPlanDraftAggregate {
     }
 
     /** Replace the proposal with a revised one, and record its rationale. */
-    revise(sets: PlanDraftSet[], input: { rationaleId: string; rationale: string }, now: Date): void {
+    revise(
+        plan: { sets: PlanDraftSet[]; addedExercises: AddedExercise[] },
+        input: { rationaleId: string; rationale: string; promptVersion: number },
+        now: Date,
+    ): void {
         this.requireOpen()
-        assertIntensityIsUnambiguous(sets)
+        assertIntensityIsUnambiguous(plan.sets)
 
-        this.props.sets = sets
+        this.props.sets = plan.sets
+        this.props.addedExercises = plan.addedExercises
+        this.props.promptVersion = input.promptVersion
         this.props.messages.push(
             AiPlanMessageEntity.create({
                 id: input.rationaleId,
@@ -239,11 +267,17 @@ export class AiPlanDraftAggregate {
     get sets(): readonly PlanDraftSet[] {
         return this.props.sets
     }
+    get addedExercises(): readonly AddedExercise[] {
+        return this.props.addedExercises
+    }
     get messages(): readonly AiPlanMessageEntity[] {
         return this.props.messages
     }
     get parentDraftId(): string | null {
         return this.props.parentDraftId
+    }
+    get promptVersion(): number | null {
+        return this.props.promptVersion
     }
     get createdAt(): Date {
         return this.props.createdAt

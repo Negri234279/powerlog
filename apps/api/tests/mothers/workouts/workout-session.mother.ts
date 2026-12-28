@@ -18,6 +18,8 @@ interface SessionOverrides {
     status?: WorkoutStatus
     plannedByUserId?: string | null
     notes?: string | null
+    mesocycleId?: string | null
+    mesocycleWeek?: number | null
     now?: Date
 }
 
@@ -31,6 +33,8 @@ export const WorkoutSessionMother = {
             status: overrides.status,
             plannedByUserId: overrides.plannedByUserId ?? null,
             notes: overrides.notes ?? null,
+            mesocycleId: overrides.mesocycleId ?? null,
+            mesocycleWeek: overrides.mesocycleWeek ?? null,
             now: overrides.now ?? NOW,
         })
     },

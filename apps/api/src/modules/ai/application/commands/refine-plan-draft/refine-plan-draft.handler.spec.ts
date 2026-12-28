@@ -7,11 +7,18 @@ import {
     InMemoryAiPlanDraftRepository,
     InMemoryAiProviderConfigRepository,
     StubLlmProviderClient,
+    StubMesocycleDesignContextReader,
     StubSessionPlanContextReader,
     stubRegistry,
 } from '../../../../../../tests/doubles/ai'
-import { RecordingEventBus, silentLogger } from '../../../../../../tests/doubles/shared'
-import { AiPlanDraftMother, AiProviderConfigMother, SessionPlanContextMother } from '../../../../../../tests/mothers/ai'
+import { FakeProfiles, RecordingEventBus, silentLogger } from '../../../../../../tests/doubles/shared'
+import {
+    AiPlanDraftMother,
+    AiProviderConfigMother,
+    CATALOG_IDS,
+    MesocycleDesignContextMother,
+    SessionPlanContextMother,
+} from '../../../../../../tests/mothers/ai'
 import { AiPlanDraftNotFoundError, AiPlanDraftNotOpenError } from '../../../domain/errors/ai-plan.errors'
 import { AiConversation } from '../../services/ai-conversation.service'
 import { AiProviderResolver } from '../../services/ai-provider-resolver.service'
@@ -63,6 +70,7 @@ describe('RefinePlanDraftHandler', () => {
     let configs: InMemoryAiProviderConfigRepository
     let openai: StubLlmProviderClient
     let reader: StubSessionPlanContextReader
+    let library: StubMesocycleDesignContextReader
 
     const buildHandler = () => {
         reader = new StubSessionPlanContextReader(SessionPlanContextMother.create())
@@ -70,6 +78,7 @@ describe('RefinePlanDraftHandler', () => {
         return new RefinePlanDraftHandler(
             drafts,
             reader,
+            library,
             new SetPrescriber(
                 new AiProviderResolver(configs),
                 new AiConversation(
@@ -77,6 +86,7 @@ describe('RefinePlanDraftHandler', () => {
                     stubRegistry(openai),
                     silentLogger(),
                     new RecordingEventBus().asEventBus(),
+                    new FakeProfiles(),
                 ),
             ),
             new FakeClock(),
@@ -86,6 +96,7 @@ describe('RefinePlanDraftHandler', () => {
 
     beforeEach(() => {
         drafts = new InMemoryAiPlanDraftRepository()
+        library = new StubMesocycleDesignContextReader(MesocycleDesignContextMother.create())
         configs = new InMemoryAiProviderConfigRepository()
         configs.seed(AiProviderConfigMother.openai({ userId: USER_ID, model: 'gpt-5', isDefault: true }))
         openai = new StubLlmProviderClient('openai').willAnswer(revisedPlan)
@@ -150,5 +161,32 @@ describe('RefinePlanDraftHandler', () => {
         const command = new RefinePlanDraftCommand(USER_ID, 'draft-1', 'less volume')
 
         await expect(buildHandler().execute(command)).rejects.toThrow(AiPlanDraftNotOpenError)
+    })
+
+    it('shows the model the exercises it had added by slug, and stores what it keeps', async () => {
+        openai = new StubLlmProviderClient('openai').willAnswer(
+            JSON.stringify({
+                ...JSON.parse(revisedPlan),
+                added: [{ slug: 'barbell-row', sets: [{ weightKg: null, reps: 10, rpe: 8 }] }],
+            }),
+        )
+        drafts.seed(
+            AiPlanDraftMother.open({
+                userId: USER_ID,
+                sets: [...draftSets, { ...draftSets[0]!, entryId: 'entry-new' }],
+                addedExercises: [{ entryId: 'entry-new', exerciseId: CATALOG_IDS.bench }],
+            }),
+        )
+
+        const view = await buildHandler().execute(
+            new RefinePlanDraftCommand(USER_ID, 'draft-1', 'cambia el press por remo'),
+        )
+
+        const asked = openai.completeCalls[0]!.messages.at(-1)!.content
+        expect(asked).toContain('"slug": "bench-press"')
+        expect(asked).not.toContain('entry-new')
+        expect(view.addedExercises.map(({ exerciseId }) => exerciseId)).toEqual([CATALOG_IDS.row])
+        // Nothing on record for the row: the load stays open instead of being guessed.
+        expect(view.sets.at(-1)).toMatchObject({ plannedReps: 10, plannedWeightKg: null })
     })
 })

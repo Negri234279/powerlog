@@ -67,6 +67,7 @@ interface DraftOverrides {
     /** Integration tests store these in `uuid` columns and need real uuids. */
     requestId?: string
     rationaleId?: string
+    promptVersion?: number | null
 }
 
 export const AiMesocycleDraftMother = {
@@ -85,6 +86,7 @@ export const AiMesocycleDraftMother = {
             rationale: 'One heavy squat day, built around a top set.',
             rationaleId: overrides.rationaleId ?? 'message-2',
             request: { id: overrides.requestId ?? 'message-1', content: 'Squat focus, one day a week.' },
+            promptVersion: overrides.promptVersion ?? null,
             now: DEFAULT_NOW,
         })
     },

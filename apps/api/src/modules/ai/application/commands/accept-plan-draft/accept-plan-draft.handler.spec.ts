@@ -28,7 +28,8 @@ describe('AcceptPlanDraftHandler', () => {
     })
 
     it('hands the plan to workouts and marks the draft accepted', async () => {
-        drafts.seed(AiPlanDraftMother.open())
+        const added = { entryId: 'entry-new', exerciseId: 'exercise-new' }
+        drafts.seed(AiPlanDraftMother.open({ addedExercises: [added] }))
         const command = new AcceptPlanDraftCommand(USER_ID, 'draft-1')
 
         const view = await buildHandler().execute(command)
@@ -37,6 +38,7 @@ describe('AcceptPlanDraftHandler', () => {
             {
                 userId: USER_ID,
                 sessionId: 'session-1',
+                addedExercises: [added],
                 sets: [expect.objectContaining({ entryId: 'entry-1', order: 1 })],
             },
         ])

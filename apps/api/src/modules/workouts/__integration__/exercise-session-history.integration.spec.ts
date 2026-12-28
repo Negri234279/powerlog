@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql'
-import { sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres'
 import { migrate } from 'drizzle-orm/node-postgres/migrator'
 import { Pool } from 'pg'
@@ -71,6 +71,7 @@ describe('Exercise session history (integration)', () => {
                 rpe: 8,
                 rir: null,
                 e1rmKg: expect.closeTo(119.58, 2),
+                outcome: null,
                 notes: null,
                 technique: null,
             },
@@ -84,10 +85,47 @@ describe('Exercise session history (integration)', () => {
                 rpe: null,
                 rir: 2,
                 e1rmKg: expect.closeTo(114, 2),
+                outcome: null,
                 notes: 'backoff',
                 technique: null,
             },
         ])
+    })
+
+    it('reads a blank weight as no added load on a bodyweight lift, and as nothing done elsewhere', async () => {
+        const userA = randomUUID()
+        const byEquipment = async (equipment: 'bodyweight' | 'barbell') =>
+            (await db.select().from(schema.exercises).where(eq(schema.exercises.equipment, equipment)).limit(1))[0]!.id
+        const marks = []
+        for (const equipment of ['bodyweight', 'barbell'] as const) {
+            const exerciseId = await byEquipment(equipment)
+            const session = WorkoutSessionMother.withTree(exerciseId, { userId: userA })
+            const entry = session.entries[0]!
+            for (const set of entry.sets) session.updateSet(entry.id, set.id, { weight: null }, new Date())
+            await sessions.save(session)
+            const [row] = await history.forExercise({ userId: userA, exerciseId, limit: 3 })
+            marks.push(row?.sets.map(({ weightKg, reps }) => [weightKg, reps]))
+        }
+
+        expect(marks).toEqual([
+            [
+                [0, 5],
+                [0, 8],
+            ],
+            undefined,
+        ])
+    })
+
+    it('says which sets were marked as failed', async () => {
+        const userA = randomUUID()
+        const session = WorkoutSessionMother.withTree(exA, { userId: userA })
+        const entry = session.entries[0]!
+        session.updateSet(entry.id, entry.sets[0]!.id, { outcome: 'failed' }, new Date())
+        await sessions.save(session)
+
+        const [row] = await history.forExercise({ userId: userA, exerciseId: exA, limit: 3 })
+
+        expect(row?.sets.map((set) => set.outcome)).toEqual(['failed', null])
     })
 
     it('carries the notes the athlete wrote, at every level', async () => {

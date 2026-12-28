@@ -143,6 +143,8 @@ export interface AiMesocycleDraftProps {
      * only knowable later.
      */
     mesocycleId: string | null
+    /** Which instructions produced the current week. Null for drafts from before this was kept. */
+    promptVersion: number | null
     createdAt: Date
     updatedAt: Date
 }
@@ -182,6 +184,7 @@ export class AiMesocycleDraftAggregate {
         request?: { id: string; content: string } | null
         /** Set when this draft continues a resolved one. */
         parentDraftId?: string | null
+        promptVersion: number | null
         now: Date
     }): AiMesocycleDraftAggregate {
         assertWeeksInRange(input.weeks)
@@ -222,6 +225,7 @@ export class AiMesocycleDraftAggregate {
             ],
             parentDraftId: input.parentDraftId ?? null,
             mesocycleId: null,
+            promptVersion: input.promptVersion,
             createdAt: input.now,
             updatedAt: input.now,
         })
@@ -259,6 +263,8 @@ export class AiMesocycleDraftAggregate {
             rationale: source.lastRationale,
             rationaleId: input.rationaleId,
             parentDraftId: source.id,
+            // The week is the source's until someone asks for a change.
+            promptVersion: source.promptVersion,
             now: input.now,
         })
     }
@@ -308,11 +314,16 @@ export class AiMesocycleDraftAggregate {
      * revision may rewrite the training entirely, but not the week's shape: the
      * days were the athlete's structured request, not the model's suggestion.
      */
-    revise(proposal: MesocycleDraftProposal, input: { rationaleId: string; rationale: string }, now: Date): void {
+    revise(
+        proposal: MesocycleDraftProposal,
+        input: { rationaleId: string; rationale: string; promptVersion: number },
+        now: Date,
+    ): void {
         this.requireOpen()
         assertProposalIsUsable(proposal, this.props.trainingDays, this.props.weeks)
 
         this.props.proposal = proposal
+        this.props.promptVersion = input.promptVersion
         this.props.messages.push(
             AiPlanMessageEntity.create({
                 id: input.rationaleId,
@@ -399,6 +410,9 @@ export class AiMesocycleDraftAggregate {
     }
     get mesocycleId(): string | null {
         return this.props.mesocycleId
+    }
+    get promptVersion(): number | null {
+        return this.props.promptVersion
     }
     get createdAt(): Date {
         return this.props.createdAt

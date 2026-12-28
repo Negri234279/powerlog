@@ -4,14 +4,19 @@ import { GetSessionPlanContextQuery } from '../../../../../shared/contracts/get-
 import type {
     ExerciseHistoryContext,
     ExercisePlanContext,
+    MuscleVolumeContext,
+    SessionExerciseRef,
     SessionPlanContext,
+    TrainingBlockContext,
 } from '../../../../../shared/contracts/session-plan-context'
 import { CoachLinks } from '../../../../../shared/contracts/coach-links'
 import type { ExerciseEntryEntity } from '../../../domain/entities/exercise-entry.entity'
 import type { WorkoutSessionAggregate } from '../../../domain/entities/workout-session.entity'
 import { ExerciseRepository } from '../../../domain/repositories/exercise.repository'
+import { MesocycleRepository } from '../../../domain/repositories/mesocycle.repository'
 import { WorkoutSessionRepository } from '../../../domain/repositories/workout-session.repository'
 import { ExerciseSessionHistoryReadModel } from '../../ports/exercise-session-history.read-model'
+import { MuscleVolumeReadModel } from '../../ports/muscle-volume.read-model'
 import { requireManageableSession } from '../../require-manageable-session'
 
 /**
@@ -41,6 +46,8 @@ export class GetSessionPlanContextHandler implements IQueryHandler<
         private readonly exercises: ExerciseRepository,
         private readonly history: ExerciseSessionHistoryReadModel,
         private readonly coachLinks: CoachLinks,
+        private readonly mesocycles: MesocycleRepository,
+        private readonly muscleVolume: MuscleVolumeReadModel,
     ) {}
 
     async execute(query: GetSessionPlanContextQuery): Promise<SessionPlanContext | null> {
@@ -61,8 +68,56 @@ export class GetSessionPlanContextHandler implements IQueryHandler<
             ownerId: session.userId,
             performedAt: session.performedAt,
             sessionNotes: session.notes,
+            block: await this.blockOf(session),
+            muscleVolume: await this.volumeFor(session, exercises),
             exercises,
+            otherExercises: await this.othersIn(session, entries),
         }
+    }
+
+    /** What else the session holds, so nothing in it is proposed as new. */
+    private async othersIn(
+        session: WorkoutSessionAggregate,
+        programmed: readonly ExerciseEntryEntity[],
+    ): Promise<SessionExerciseRef[]> {
+        const rest = session.entries.filter((entry) => !programmed.includes(entry))
+
+        return Promise.all(
+            rest.map(async ({ id, exerciseId }) => ({
+                entryId: id,
+                exerciseId,
+                name: (await this.exercises.findById(exerciseId))?.name ?? 'Unknown exercise',
+            })),
+        )
+    }
+
+    /** The week of the block this session was generated from, if it still exists. */
+    private async blockOf(session: WorkoutSessionAggregate): Promise<TrainingBlockContext | null> {
+        if (!session.mesocycleId || session.mesocycleWeek === null) return null
+        const mesocycle = await this.mesocycles.findById(session.mesocycleId)
+        if (!mesocycle) return null
+        const week = mesocycle.microcycleForWeek(session.mesocycleWeek)
+
+        return {
+            name: mesocycle.name.value,
+            goal: mesocycle.goal,
+            notes: mesocycle.notes,
+            week: session.mesocycleWeek,
+            totalWeeks: mesocycle.microcycles.length,
+            weekLabel: week?.label ?? null,
+            weekNotes: week?.notes ?? null,
+        }
+    }
+
+    /** Recent volume on the muscles being programmed; the rest would only be noise. */
+    private async volumeFor(
+        session: WorkoutSessionAggregate,
+        exercises: ExercisePlanContext[],
+    ): Promise<MuscleVolumeContext[]> {
+        const muscles = new Set(exercises.map((exercise) => exercise.primaryMuscle))
+        const rows = await this.muscleVolume.forUser({ userId: session.userId, before: session.performedAt })
+
+        return rows.filter((row) => muscles.has(row.muscle))
     }
 
     /** The shared rule, adapted to this query's null contract. */
@@ -101,6 +156,9 @@ export class GetSessionPlanContextHandler implements IQueryHandler<
                 rpe: set.rpe,
                 rir: set.rir,
                 e1rmKg: set.e1rmKg,
+                plannedWeightKg: set.plannedWeightKgMin,
+                plannedReps: set.plannedRepsMin,
+                outcome: set.outcome,
                 notes: set.notes,
                 technique: set.technique && {
                     kind: set.technique.kind,
@@ -117,6 +175,8 @@ export class GetSessionPlanContextHandler implements IQueryHandler<
             // A deleted exercise leaves its id behind; naming it "unknown" is more
             // useful to the model than dropping the entry it must still program.
             name: exercise?.name ?? 'Unknown exercise',
+            equipment: exercise?.equipment ?? null,
+            primaryMuscle: exercise?.primaryMuscle ?? null,
             entryNotes: entry.notes,
             sets: entry.sets.map((set) => ({
                 setId: set.id,

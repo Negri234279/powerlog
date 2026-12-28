@@ -98,6 +98,7 @@ function aSubscription(input: {
     audience?: PlanAudience
     status?: SubscriptionStatus
     gatewaySubscriptionId?: string
+    currentPeriodEnd?: Date
 }): SubscriptionAggregate {
     return SubscriptionAggregate.create({
         id: randomUUID(),
@@ -108,7 +109,7 @@ function aSubscription(input: {
         gatewaySubscriptionId: input.gatewaySubscriptionId ?? null,
         status: input.status ?? 'active',
         currentPeriodStart: PERIOD_START,
-        currentPeriodEnd: PERIOD_END,
+        currentPeriodEnd: input.currentPeriodEnd ?? PERIOD_END,
         now: PERIOD_START,
     })
 }
@@ -371,7 +372,16 @@ describe('Admin billing stats (integration)', () => {
 
     it('counts churn that is decided but not yet visible: cancelled, still inside the paid period', async () => {
         const userId = randomUUID()
-        await subscriptions.save(aSubscription({ userId, planId: await planIdOf('athlete-pro'), status: 'canceled' }))
+        // The query compares with the real clock, so the end has to be ahead of it.
+        const nextMonth = new Date(Date.now() + 30 * 86_400_000)
+        await subscriptions.save(
+            aSubscription({
+                userId,
+                planId: await planIdOf('athlete-pro'),
+                status: 'canceled',
+                currentPeriodEnd: nextMonth,
+            }),
+        )
 
         const snapshot = await stats.read()
 

@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
 import { type WorkoutSetData, useLogSet, useRemoveSet, useUpdateSet } from '@/lib/graphql/hooks/use-workouts'
-import { formatRange, formatWeightRange } from '@/lib/range'
+import { formatPlannedWork, formatRange, formatWeightRange, formatWork } from '@/lib/range'
 import { formatWeight, kgTo, type Units } from '@/lib/units'
 import {
     draftOfTechnique,
@@ -172,8 +172,14 @@ export function SetRow({
                 question is what happened, and the plan is what it's measured against. */}
             <div className="min-w-0 flex-1 space-y-0.5">
                 <div className={outcomeTone(set.outcome)}>
-                    {formatWeight(set.weightKg, units)}
-                    <span className={done ? 'opacity-70' : 'text-text-faint'}> × {set.reps ?? '—'}</span>
+                    {set.reps !== null && !set.weightKg ? (
+                        formatWork(0, '', String(set.reps))
+                    ) : (
+                        <>
+                            {formatWeight(set.weightKg, units)}
+                            <span className={done ? 'opacity-70' : 'text-text-faint'}> × {set.reps ?? '—'}</span>
+                        </>
+                    )}
                     <span className={done ? 'opacity-70' : 'text-text-dim'}>{intensitySuffix(set)}</span>
                     {set.technique ? (
                         <>
@@ -190,8 +196,7 @@ export function SetRow({
                 {hasPlanned ? (
                     <div className="text-xs text-text-faint">
                         <span className="mr-1.5 text-[10px] uppercase tracking-widest">{t('planPrefix')}</span>
-                        {formatWeightRange(set.plannedWeightKg, units, '—')} {units} ×{' '}
-                        {formatRange(set.plannedReps, { empty: '—' })}
+                        {formatPlannedWork(set.plannedWeightKg, set.plannedReps, units)}
                         {plannedIntensitySuffix(set)}
                     </div>
                 ) : null}

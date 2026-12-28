@@ -11,7 +11,7 @@ import {
     StubMesocycleDesignContextReader,
     stubRegistry,
 } from '../../../../../../tests/doubles/ai'
-import { FakeEntitlements, RecordingEventBus, silentLogger } from '../../../../../../tests/doubles/shared'
+import { FakeEntitlements, FakeProfiles, RecordingEventBus, silentLogger } from '../../../../../../tests/doubles/shared'
 import { FeatureNotInPlanError } from '../../../../../shared/contracts/entitlements'
 import { AiProviderConfigMother, CATALOG_IDS, MesocycleDesignContextMother } from '../../../../../../tests/mothers/ai'
 import type { LlmCompletionRequest, LlmSystemBlock } from '../../../../../ai/llm-provider.port'
@@ -58,6 +58,7 @@ describe('GenerateMesocycleDraftHandler', () => {
             stubRegistry(openai),
             silentLogger(),
             new RecordingEventBus().asEventBus(),
+            new FakeProfiles(),
         )
         reader = new StubMesocycleDesignContextReader(context)
 

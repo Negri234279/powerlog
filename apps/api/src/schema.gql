@@ -574,7 +574,15 @@ type AiModel {
   id: String!
 }
 
+type AiPlanAddedExercise {
+  """The entry it will have once accepted; its sets already use it."""
+  entryId: ID!
+  exerciseId: ID!
+}
+
 type AiPlanDraft {
+  """Exercises the session does not have yet."""
+  addedExercises: [AiPlanAddedExercise!]!
   createdAt: DateTime!
 
   """The single exercise programmed; null → the whole session."""

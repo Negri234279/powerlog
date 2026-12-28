@@ -2,6 +2,7 @@
 
 import { cn } from '@/lib/cn'
 import type { AiMesocycleDraft } from '@/lib/graphql/hooks/use-ai-mesocycle'
+import { formatWork } from '@/lib/range'
 import { kgTo, type Units } from '@/lib/units'
 import { TrackedButton } from '@/components/ui/tracked'
 import { ProposedTechniqueLine } from './proposed-technique'
@@ -21,7 +22,10 @@ export function weekdayLabel(offset: number, locale: string): string {
 /** "140kg × 5 @8" / "120kg × 8 · RIR 2" — the same shape as a logged set. */
 export function formatTarget(set: ProposedSet, units: Units): string {
     const weight = set.plannedWeightKg === null ? '—' : `${Number(kgTo(units, set.plannedWeightKg).toFixed(1))}${units}`
-    const base = `${weight} × ${set.plannedReps ?? '—'}`
+    const base =
+        set.plannedWeightKg === null || set.plannedReps === null
+            ? `${weight} × ${set.plannedReps ?? '—'}`
+            : formatWork(set.plannedWeightKg, weight, String(set.plannedReps))
     if (set.rpe !== null) return `${base} @${set.rpe}`
     if (set.rir !== null) return `${base} · RIR ${set.rir}`
 

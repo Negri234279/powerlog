@@ -1,5 +1,7 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
+
 import { formatTarget } from '@/components/workouts/mesocycle-ai-shared'
 import { ProposedTechniqueLine } from '@/components/workouts/proposed-technique'
 import type { Units } from '@/lib/units'
@@ -10,6 +12,8 @@ export interface ProposedEntry {
     entryId: string
     /** The lift's localized name; empty when the session no longer names it. */
     name: string
+    /** The session doesn't have it: accepting the plan adds it. */
+    added?: boolean
     sets: {
         order: number
         plannedWeightKg: number | null
@@ -30,11 +34,20 @@ export interface ProposedEntry {
  * module so all three surfaces phrase a target identically.
  */
 export function ProposedSets({ entries, units }: { entries: ProposedEntry[]; units: Units }) {
+    const t = useTranslations('aiPlan')
+
     return (
         <div className="space-y-4">
             {entries.map((entry) => (
                 <div key={entry.entryId}>
-                    {entry.name ? <p className="font-mono text-eyebrow uppercase text-text-dim">{entry.name}</p> : null}
+                    {entry.name ? (
+                        <p className="font-mono text-eyebrow uppercase text-text-dim">
+                            {entry.name}
+                            {entry.added ? (
+                                <span className="ml-2 rounded-full bg-pr/15 px-2 py-0.5 text-pr">{t('added')}</span>
+                            ) : null}
+                        </p>
+                    ) : null}
                     <ul className="mt-2 space-y-1">
                         {entry.sets.map((proposed) => (
                             <li
@@ -60,11 +73,14 @@ export function ProposedSets({ entries, units }: { entries: ProposedEntry[]; uni
  * `names` resolves an entry to its lift. When the session is gone — deleted
  * since the conversation happened — the caller passes an empty map and the sets
  * still render, unnamed, rather than disappearing.
+ *
+ * `added` holds the entries the draft brings along; they follow the session's own.
  */
 export function groupByEntry<S extends ProposedEntry['sets'][number] & { entryId: string }>(
     sets: readonly S[],
     order: readonly string[],
     names: Map<string, string>,
+    added: readonly string[] = [],
 ): ProposedEntry[] {
     const byEntry = new Map<string, S[]>()
     for (const set of sets) {
@@ -77,11 +93,13 @@ export function groupByEntry<S extends ProposedEntry['sets'][number] & { entryId
     // belongs to a set the session no longer has, and is appended rather than
     // dropped.
     const known = order.filter((entryId) => byEntry.has(entryId))
-    const orphans = [...byEntry.keys()].filter((entryId) => !order.includes(entryId))
+    const brought = added.filter((entryId) => byEntry.has(entryId) && !order.includes(entryId))
+    const orphans = [...byEntry.keys()].filter((entryId) => !order.includes(entryId) && !added.includes(entryId))
 
-    return [...known, ...orphans].map((entryId) => ({
+    return [...known, ...brought, ...orphans].map((entryId) => ({
         entryId,
         name: names.get(entryId) ?? '',
+        added: added.includes(entryId),
         sets: byEntry
             .get(entryId)!
             .slice()

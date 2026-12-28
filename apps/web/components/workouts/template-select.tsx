@@ -314,7 +314,8 @@ function formatSet(
 ): string {
     const weight = set.plannedWeightKg ? `${formatWeightRange(set.plannedWeightKg, units)}${units}` : null
     const reps = set.plannedReps ? formatRange(set.plannedReps) : null
-    const core = weight && reps ? `${weight}×${reps}` : reps ? `×${reps}` : (weight ?? '—')
+    const unloaded = set.plannedWeightKg?.max === 0
+    const core = weight && reps && !unloaded ? `${weight}×${reps}` : reps ? `×${reps}` : (weight ?? '—')
     const intensity = set.rpe ? ` @RPE${formatRange(set.rpe)}` : set.rir ? ` @RIR${formatRange(set.rir)}` : ''
     const technique = set.technique ? ` (${techniqueName(set.technique.kind as TechniqueKind)})` : ''
     return `${core}${intensity}${technique}`

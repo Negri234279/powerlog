@@ -1,4 +1,5 @@
 import type { SetTechniqueView } from '../set-technique'
+import type { SetOutcome } from '../../domain/set-outcome'
 import type { WorkoutStatus } from '../../domain/workout-status'
 
 /** Filter for the per-exercise session history: always user-scoped. */
@@ -25,6 +26,7 @@ export interface ExerciseSessionHistorySet {
     rpe: number | null
     rir: number | null
     e1rmKg: number | null
+    outcome: SetOutcome | null
     /** What the athlete wrote about this set ("felt heavy", "belt on"). */
     notes: string | null
     technique: SetTechniqueView | null

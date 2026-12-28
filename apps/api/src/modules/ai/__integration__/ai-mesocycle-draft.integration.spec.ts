@@ -60,7 +60,11 @@ describe('AI mesocycle drafts (integration)', () => {
         // The request and its answer share a timestamp, so ordering by `created_at`
         // would be a coin toss. `position` is what makes this deterministic.
         draft.addMessage({ id: randomUUID(), role: 'user', content: 'lighter' }, NOW)
-        draft.revise(mesocycleDraftProposal(), { rationaleId: randomUUID(), rationale: 'Backed off.' }, NOW)
+        draft.revise(
+            mesocycleDraftProposal(),
+            { rationaleId: randomUUID(), rationale: 'Backed off.', promptVersion: 2 },
+            NOW,
+        )
         await drafts.save(draft)
 
         const stored = await drafts.findById(draft.id)
@@ -73,11 +77,16 @@ describe('AI mesocycle drafts (integration)', () => {
         const draft = AiMesocycleDraftMother.persistable()
         await drafts.save(draft)
 
-        draft.revise(mesocycleDraftProposal({ name: 'Revised' }), { rationaleId: randomUUID(), rationale: 'x' }, NOW)
+        draft.revise(
+            mesocycleDraftProposal({ name: 'Revised' }),
+            { rationaleId: randomUUID(), rationale: 'x', promptVersion: 2 },
+            NOW,
+        )
         await drafts.save(draft)
 
         const stored = await drafts.findById(draft.id)
         expect(stored?.proposal.name).toBe('Revised')
+        expect(stored?.promptVersion).toBe(2)
         expect(stored?.messages).toHaveLength(3)
     })
 

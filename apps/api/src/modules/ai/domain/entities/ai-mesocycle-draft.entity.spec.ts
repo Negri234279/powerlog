@@ -17,7 +17,7 @@ import { AiMesocycleDraftAggregate, MESOCYCLE_DRAFT_LIMITS } from './ai-mesocycl
 
 const LATER = new Date('2026-02-01T00:00:00.000Z')
 
-const revision = { rationaleId: 'message-3', rationale: 'Dropped the third day.' }
+const revision = { rationaleId: 'message-3', rationale: 'Dropped the third day.', promptVersion: 2 }
 
 describe('AiMesocycleDraftAggregate', () => {
     it('starts open, with the athlete’s request and the model’s rationale as its thread', () => {
@@ -35,6 +35,23 @@ describe('AiMesocycleDraftAggregate', () => {
 
         expect(draft.proposal.name).toBe('Hypertrophy block')
         expect(draft.messages.at(-1)?.content).toBe('Dropped the third day.')
+    })
+
+    it('keeps which instructions wrote the week, through forks and revisions', () => {
+        const source = AiMesocycleDraftMother.open({ promptVersion: 1 })
+        const fork = AiMesocycleDraftAggregate.fork({
+            id: 'fork',
+            source,
+            provider: source.provider,
+            model: 'm',
+            rationaleId: 'r',
+            now: LATER,
+        })
+        expect(fork.promptVersion).toBe(1)
+
+        fork.revise(mesocycleDraftProposal(), revision, LATER)
+
+        expect(fork.promptVersion).toBe(2)
     })
 
     it('records what the athlete asked for', () => {
@@ -171,6 +188,7 @@ describe('AiMesocycleDraftAggregate', () => {
             messages: [...stored.messages],
             parentDraftId: stored.parentDraftId,
             mesocycleId: stored.mesocycleId,
+            promptVersion: null,
             createdAt: stored.createdAt,
             updatedAt: stored.updatedAt,
         }

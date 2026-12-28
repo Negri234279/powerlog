@@ -43,6 +43,29 @@ export function formatWeightRange(range: RangeValue | null | undefined, units: U
 }
 
 /**
+ * A set as "100 kg × 8" — or "8 reps" when it carries no load, which is how a
+ * bodyweight set reads. `weight` and `reps` come already formatted.
+ */
+export function formatWork(kg: number | RangeValue, weight: string, reps: string): string {
+    if ((typeof kg === 'number' ? kg : kg.max) !== 0) return `${weight} × ${reps}`
+
+    return reps === '1' ? '1 rep' : `${reps} reps`
+}
+
+/** What was programmed: "50-55 kg × 5-8", with "—" for a side left open. */
+export function formatPlannedWork(
+    weight: RangeValue | null | undefined,
+    reps: RangeValue | null | undefined,
+    units: Units,
+): string {
+    const load = `${formatWeightRange(weight, units, '—')} ${units}`
+
+    return weight && reps
+        ? formatWork(weight, load, formatRange(reps))
+        : `${load} × ${formatRange(reps, { empty: '—' })}`
+}
+
+/**
  * The floor of a range — what a deviation is measured from and what the
  * "mark done" prefill starts at: a plan of `5-8` asks for 5 and offers 8, so 5
  * is the number to beat. `null` for an absent target.

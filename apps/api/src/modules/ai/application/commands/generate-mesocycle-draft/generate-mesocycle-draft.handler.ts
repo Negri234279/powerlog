@@ -8,6 +8,7 @@ import { AiMesocycleDraftRepository } from '../../../domain/repositories/ai-meso
 import { Clock } from '../../ports/clock.port'
 import { IdGenerator } from '../../ports/id-generator.port'
 import { MesocycleDesigner } from '../../services/mesocycle-designer.service'
+import { MESOCYCLE_PROMPT_VERSION } from '../../services/mesocycle-prompt.service'
 import { type AiMesocycleDraftView, toAiMesocycleDraftView } from '../../views/ai-mesocycle-draft.view'
 import { GenerateMesocycleDraftCommand } from './generate-mesocycle-draft.command'
 
@@ -77,6 +78,7 @@ export class GenerateMesocycleDraftHandler implements ICommandHandler<
             proposal: designed.proposal,
             rationale: designed.rationale,
             rationaleId: this.ids.uuid(),
+            promptVersion: MESOCYCLE_PROMPT_VERSION,
             // Kept in the thread so a later refinement — and the athlete — can see
             // what was asked for in the first place.
             ...(command.prompt ? { request: { id: this.ids.uuid(), content: command.prompt } } : {}),

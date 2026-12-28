@@ -40,6 +40,11 @@ export interface PerformedSetContext {
     rpe: number | null
     rir: number | null
     e1rmKg: number | null
+    /** What the set was meant to be (floor of the range), to read against what it was. */
+    plannedWeightKg: number | null
+    plannedReps: number | null
+    /** `failed` when the athlete marked it so — often the only trace, with no note. */
+    outcome: 'success' | 'failed' | null
     notes: string | null
     /** The extra segments actually done, if it was a high-intensity set. */
     technique: {
@@ -62,11 +67,43 @@ export interface ExercisePlanContext {
     entryId: string
     /** The exercise's canonical (English) name — the model needs to know the lift. */
     name: string
+    /** Taxonomy values, as strings like in `CatalogExercise`. Null for a deleted exercise. */
+    equipment: string | null
+    primaryMuscle: string | null
     entryNotes: string | null
     /** The sets to prescribe, in order. */
     sets: PlannedSetContext[]
     /** Recent completed sessions with this exercise, newest first. */
     history: ExerciseHistoryContext[]
+}
+
+/** An exercise of the session that is not being programmed this time. */
+export interface SessionExerciseRef {
+    entryId: string
+    exerciseId: string
+    name: string
+}
+
+/** Where the session sits in the training block it was generated from. */
+export interface TrainingBlockContext {
+    name: string
+    goal: string | null
+    notes: string | null
+    /** 1-based. */
+    week: number
+    totalWeeks: number
+    /** The week's own label and notes: where "deload" or "peak" gets written down. */
+    weekLabel: string | null
+    weekNotes: string | null
+}
+
+/** Performed sets on a muscle, counted by each exercise's primary muscle only. */
+export interface MuscleVolumeContext {
+    muscle: string
+    /** In the seven days before the session. */
+    last7Days: number
+    /** Weekly average over the four weeks before those. Null with nothing to average. */
+    usualPerWeek: number | null
 }
 
 /** Everything the model is given about a session it is asked to program. */
@@ -80,7 +117,13 @@ export interface SessionPlanContext {
     ownerId: string
     performedAt: Date
     sessionNotes: string | null
+    /** Null when the session does not come from a mesocycle. */
+    block: TrainingBlockContext | null
+    /** One entry per muscle these exercises train. */
+    muscleVolume: MuscleVolumeContext[]
     exercises: ExercisePlanContext[]
+    /** The rest of the session when the context was narrowed to one entry; empty otherwise. */
+    otherExercises: SessionExerciseRef[]
 }
 
 export abstract class SessionPlanContextReader {

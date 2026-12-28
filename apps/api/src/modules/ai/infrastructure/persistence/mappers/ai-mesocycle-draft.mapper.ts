@@ -35,6 +35,7 @@ export const AiMesocycleDraftMapper = {
             ),
             parentDraftId: draft.parentDraftId,
             mesocycleId: draft.mesocycleId,
+            promptVersion: draft.promptVersion,
             createdAt: draft.createdAt,
             updatedAt: draft.updatedAt,
         })
@@ -54,6 +55,7 @@ export const AiMesocycleDraftMapper = {
             content: draft.proposal,
             parentDraftId: draft.parentDraftId,
             mesocycleId: draft.mesocycleId,
+            promptVersion: draft.promptVersion,
             createdAt: draft.createdAt,
             updatedAt: draft.updatedAt,
         }

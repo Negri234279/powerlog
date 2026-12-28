@@ -15,6 +15,7 @@ import {
 } from 'drizzle-orm/pg-core'
 
 import type { PrescribedTechnique } from '../../../../../shared/contracts/prescribed-technique'
+import type { AddedExercise } from '../../../../../shared/contracts/session-plan-applier'
 import { PLAN_DRAFT_STATUSES } from '../../../domain/value-objects/plan-draft-status.vo'
 import { aiProviderEnum } from './ai-provider-configs.schema'
 
@@ -46,6 +47,10 @@ export const aiPlanDrafts = pgTable(
         parentDraftId: uuid('parent_draft_id').references((): AnyPgColumn => aiPlanDrafts.id, {
             onDelete: 'set null',
         }),
+        // Exercises it brings into the session, in order; their sets use these entry ids.
+        addedExercises: jsonb('added_exercises').$type<AddedExercise[]>().notNull().default([]),
+        // Which instructions produced it; null on drafts older than the column.
+        promptVersion: integer('prompt_version'),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
         updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
     },

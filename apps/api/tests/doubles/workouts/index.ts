@@ -9,5 +9,6 @@ export { InMemoryWorkoutTemplateRepository } from './in-memory-workout-template.
 export { StubCoachRosterReadModel } from './stub-coach-roster.read-model'
 export { StubExerciseSessionHistoryReadModel } from './stub-exercise-session-history.read-model'
 export { StubExerciseStatsReadModel } from './stub-exercise-stats.read-model'
+export { StubMuscleVolumeReadModel } from './stub-muscle-volume.read-model'
 export { StubTrainingDashboardReadModel } from './stub-training-dashboard.read-model'
 export { StubWorkoutHistoryReadModel } from './stub-workout-history.read-model'

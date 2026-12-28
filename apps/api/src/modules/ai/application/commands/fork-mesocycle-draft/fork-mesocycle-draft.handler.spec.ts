@@ -10,7 +10,7 @@ import {
     StubLlmProviderClient,
     stubRegistry,
 } from '../../../../../../tests/doubles/ai'
-import { FakeEntitlements, RecordingEventBus, silentLogger } from '../../../../../../tests/doubles/shared'
+import { FakeEntitlements, FakeProfiles, RecordingEventBus, silentLogger } from '../../../../../../tests/doubles/shared'
 import { AiMesocycleDraftMother, AiProviderConfigMother } from '../../../../../../tests/mothers/ai'
 import { FeatureNotInPlanError } from '../../../../../shared/contracts/entitlements'
 import { AiMesocycleDraftNotFoundError } from '../../../domain/errors/ai-mesocycle.errors'
@@ -41,6 +41,7 @@ describe('ForkMesocycleDraftHandler', () => {
                     stubRegistry(openai),
                     silentLogger(),
                     new RecordingEventBus().asEventBus(),
+                    new FakeProfiles(),
                 ),
                 new RecordingAiGenerationMetrics(),
             ),

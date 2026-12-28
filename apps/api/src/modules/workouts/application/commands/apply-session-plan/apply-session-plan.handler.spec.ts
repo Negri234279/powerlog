@@ -4,17 +4,27 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { ApplySessionPlanCommand } from '../../../../../shared/contracts/apply-session-plan.command'
 import type { PrescribedSet } from '../../../../../shared/contracts/session-plan-applier'
-import { FakeClock, FakeIdGenerator, InMemoryWorkoutSessionRepository } from '../../../../../../tests/doubles/workouts'
+import {
+    FakeClock,
+    FakeIdGenerator,
+    InMemoryExerciseRepository,
+    InMemoryWorkoutSessionRepository,
+} from '../../../../../../tests/doubles/workouts'
 import { FakeCoachLinks } from '../../../../../../tests/doubles/shared'
-import { WorkoutSessionMother } from '../../../../../../tests/mothers/workouts'
+import { ExerciseMother, WorkoutSessionMother } from '../../../../../../tests/mothers/workouts'
 import type { WorkoutSessionAggregate } from '../../../domain/entities/workout-session.entity'
-import { ExerciseEntryNotFoundError, WorkoutSessionNotFoundError } from '../../../domain/errors/workouts.errors'
+import {
+    ExerciseEntryNotFoundError,
+    ExerciseNotFoundError,
+    WorkoutSessionNotFoundError,
+} from '../../../domain/errors/workouts.errors'
 import { RepsVO } from '../../../domain/value-objects/reps.vo'
 import { WeightVO } from '../../../domain/value-objects/weight.vo'
 import { ApplySessionPlanHandler } from './apply-session-plan.handler'
 
 const USER_ID = randomUUID()
 const EXERCISE_ID = randomUUID()
+const ADDED_EXERCISE_ID = randomUUID()
 const NOW = new Date('2026-01-01T00:00:00.000Z')
 
 /** A planned session with one exercise and two empty sets, ready to program. */
@@ -49,8 +59,10 @@ const prescribe = (entryId: string, order: number, overrides: Partial<Prescribed
 describe('ApplySessionPlanHandler', () => {
     let sessions: InMemoryWorkoutSessionRepository
     let coachLinks: FakeCoachLinks
+    const exercises = new InMemoryExerciseRepository([ExerciseMother.create({ id: ADDED_EXERCISE_ID })])
 
-    const buildHandler = () => new ApplySessionPlanHandler(sessions, new FakeClock(), new FakeIdGenerator(), coachLinks)
+    const buildHandler = () =>
+        new ApplySessionPlanHandler(sessions, new FakeClock(), new FakeIdGenerator(), coachLinks, exercises)
 
     beforeEach(() => {
         sessions = new InMemoryWorkoutSessionRepository()
@@ -181,6 +193,45 @@ describe('ApplySessionPlanHandler', () => {
 
         await expect(buildHandler().execute(command)).rejects.toThrow(ExerciseEntryNotFoundError)
         expect(setsOf((await sessions.findById(session.id))!)[0]!.plannedWeight).toBeNull()
+    })
+
+    describe('with exercises the plan adds', () => {
+        const added = { entryId: randomUUID(), exerciseId: ADDED_EXERCISE_ID }
+        const adding = (sessionId: string, exercise = added) =>
+            new ApplySessionPlanCommand(USER_ID, sessionId, [prescribe(exercise.entryId, 1)], [exercise])
+
+        it('creates them after the session’s own, with their sets', async () => {
+            const session = plannedSession()
+            await sessions.save(session)
+
+            await buildHandler().execute(adding(session.id))
+
+            const entries = (await sessions.findById(session.id))!.entries
+            expect(entries.map((entry) => entry.exerciseId)).toEqual([EXERCISE_ID, ADDED_EXERCISE_ID])
+            expect(entries[1]).toMatchObject({ id: added.entryId, order: 2 })
+            expect(entries[1]!.sets[0]!.plannedWeight?.min.value).toBe(100)
+        })
+
+        it('does not add them twice', async () => {
+            const session = plannedSession()
+            await sessions.save(session)
+
+            await buildHandler().execute(adding(session.id))
+            await buildHandler().execute(adding(session.id))
+
+            const entries = (await sessions.findById(session.id))!.entries
+            expect(entries).toHaveLength(2)
+            expect(entries[1]!.sets).toHaveLength(1)
+        })
+
+        it('rejects one that is no longer in the catalog, changing nothing', async () => {
+            const session = plannedSession()
+            await sessions.save(session)
+            const command = adding(session.id, { ...added, exerciseId: randomUUID() })
+
+            await expect(buildHandler().execute(command)).rejects.toThrow(ExerciseNotFoundError)
+            expect((await sessions.findById(session.id))!.entries).toHaveLength(1)
+        })
     })
 
     it('refuses to program another userâ€™s session', async () => {

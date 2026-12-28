@@ -82,6 +82,19 @@ function repsToFailure(reps: number, rpe: number | null, rir: number | null): nu
 }
 
 /**
+ * The 1RM a performed set points to — the inverse of `prescribeLoad`, on the same
+ * chart, so prescribing that very set back returns the weight it was done with.
+ * With no intensity noted the set is read as taken to failure.
+ */
+export function estimateMax(
+    weightKg: number,
+    reps: number,
+    intensity: { rpe: number | null; rir: number | null },
+): number {
+    return weightKg / percentOf1rm(repsToFailure(reps, intensity.rpe, intensity.rir) ?? reps)
+}
+
+/**
  * Round a weight to the equipment's real increment. Null for a bodyweight
  * movement (no external load) or a non-positive result. Used by the mesocycle
  * expander to keep every week's progressed load on a loadable number.

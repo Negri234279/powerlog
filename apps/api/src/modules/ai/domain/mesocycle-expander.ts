@@ -24,11 +24,14 @@ import { withSegmentLoads } from './segment-loads'
 export interface ExpansionContext {
     e1rmBySlug: ReadonlyMap<string, number>
     equipmentBySlug: ReadonlyMap<string, string>
-    categoryBySlug: ReadonlyMap<string, string>
 }
 
-/** Categories the weekly set increment does NOT apply to (accessories). */
-const ISOLATION_CATEGORIES = new Set(['arms', 'core'])
+/**
+ * Most sets the weekly increment ever adds to a lift. It goes to the lift that
+ * opens each day and no other: added to every exercise, week after week, it took
+ * a muscle from 6 weekly sets to 29.
+ */
+export const MAX_ADDED_SETS = 3
 
 /** Rep/RPE steps are capped so a long block never drifts into absurd targets. */
 const MAX_REP_STEP = 4
@@ -50,8 +53,8 @@ export function expandMicrocycles(
             isDeload,
             days: template.map((day) => ({
                 ...day,
-                exercises: day.exercises.map((exercise) =>
-                    expandExercise(exercise, { isDeload, step, progression, context }),
+                exercises: day.exercises.map((exercise, position) =>
+                    expandExercise(exercise, position === 0, { isDeload, step, progression, context }),
                 ),
             })),
         }
@@ -75,12 +78,10 @@ interface WeekParams {
     context: ExpansionContext
 }
 
-function expandExercise(exercise: DraftMesocycleExercise, params: WeekParams): DraftMesocycleExercise {
+function expandExercise(exercise: DraftMesocycleExercise, isMain: boolean, params: WeekParams): DraftMesocycleExercise {
     const { isDeload, step, progression, context } = params
     const equipment = context.equipmentBySlug.get(exercise.slug) ?? 'bodyweight'
     const e1rmKg = context.e1rmBySlug.get(exercise.slug) ?? null
-    const category = context.categoryBySlug.get(exercise.slug) ?? ''
-    const isMain = !ISOLATION_CATEGORIES.has(category)
 
     const targetCount = targetSetCount(exercise.sets.length, { isDeload, step, progression, isMain })
     const base = resize(exercise.sets, targetCount)
@@ -99,7 +100,9 @@ function targetSetCount(
     params: { isDeload: boolean; step: number; progression: MesocycleProgression; isMain: boolean },
 ): number {
     if (params.isDeload) return Math.max(1, Math.round(baseCount * params.progression.deloadFactor))
-    if (params.isMain) return baseCount + params.progression.weeklySetIncrement * params.step
+    if (params.isMain) {
+        return baseCount + Math.min(MAX_ADDED_SETS, params.progression.weeklySetIncrement * params.step)
+    }
 
     return baseCount
 }

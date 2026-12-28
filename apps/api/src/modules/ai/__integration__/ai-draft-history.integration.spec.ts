@@ -190,6 +190,7 @@ describe('AI draft history (integration)', () => {
         const fork = AiPlanDraftAggregate.fork({
             id: randomUUID(),
             source,
+            sessionEntryIds: [],
             provider: source.provider,
             model: source.model,
             rationaleId: randomUUID(),
@@ -203,6 +204,19 @@ describe('AI draft history (integration)', () => {
         expect(page.items.find((item) => item.id === source.id)?.parentDraftId).toBeNull()
     })
 
+    it('stores the exercises a plan adds, and what a revision changes them to', async () => {
+        const added = { entryId: randomUUID(), exerciseId: randomUUID() }
+        const draft = AiPlanDraftMother.persistable({ userId: randomUUID(), addedExercises: [added] })
+        await plans.save(draft)
+        expect((await plans.findById(draft.id))?.addedExercises).toEqual([added])
+
+        const revision = { rationaleId: randomUUID(), rationale: 'Without it.', promptVersion: 3 }
+        draft.revise({ sets: [...draft.sets], addedExercises: [] }, revision, NOW)
+        await plans.save(draft)
+
+        expect((await plans.findById(draft.id))?.addedExercises).toEqual([])
+    })
+
     it('erases a chain of forks on account deletion, self-reference and all', async () => {
         const userId = randomUUID()
         const source = AiPlanDraftMother.persistable({ userId })
@@ -211,6 +225,7 @@ describe('AI draft history (integration)', () => {
         const fork = AiPlanDraftAggregate.fork({
             id: randomUUID(),
             source,
+            sessionEntryIds: [],
             provider: source.provider,
             model: source.model,
             rationaleId: randomUUID(),

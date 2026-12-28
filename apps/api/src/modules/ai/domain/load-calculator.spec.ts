@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { prescribeLoad } from './load-calculator'
+import { estimateMax, prescribeLoad } from './load-calculator'
 
 const base = { e1rmKg: 100, reps: 5, rpe: null, rir: null, equipment: 'barbell' as const }
 
@@ -44,5 +44,17 @@ describe('prescribeLoad', () => {
     it('falls back to the Epley curve past the chart', () => {
         // 15 reps @ RPE 10 → 15 RTF → inverse Epley ≈ 66.7% of 100 → 67.5.
         expect(prescribeLoad({ ...base, reps: 15, rpe: 10 })).toBe(67.5)
+    })
+})
+
+describe('estimateMax', () => {
+    it('undoes prescribeLoad: repeating a set asks for the weight it was done with', () => {
+        const e1rmKg = estimateMax(140, 5, { rpe: 7.5, rir: null })
+
+        expect(prescribeLoad({ e1rmKg, reps: 5, rpe: 7.5, rir: null, equipment: 'barbell' })).toBe(140)
+    })
+
+    it('reads a set with no intensity as taken to failure', () => {
+        expect(estimateMax(100, 1, { rpe: null, rir: null })).toBe(100)
     })
 })

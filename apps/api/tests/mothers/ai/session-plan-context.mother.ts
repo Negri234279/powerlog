@@ -15,11 +15,15 @@ export const SessionPlanContextMother = {
             ownerId: '11111111-1111-4111-8111-111111111111',
             performedAt: new Date('2026-01-08T00:00:00.000Z'),
             sessionNotes: 'heavy day',
+            block: null,
+            muscleVolume: [],
             exercises: [
                 {
                     exerciseId: 'exercise-1',
                     entryId: 'entry-1',
                     name: 'Back Squat',
+                    equipment: 'barbell',
+                    primaryMuscle: 'quads',
                     entryNotes: null,
                     sets: [
                         {
@@ -55,6 +59,9 @@ export const SessionPlanContextMother = {
                                     rpe: 8,
                                     rir: null,
                                     e1rmKg: 116.7,
+                                    plannedWeightKg: null,
+                                    plannedReps: null,
+                                    outcome: null,
                                     notes: 'felt heavy',
                                     technique: null,
                                 },
@@ -63,8 +70,14 @@ export const SessionPlanContextMother = {
                     ],
                 },
             ],
+            otherExercises: [],
             ...overrides,
         }
+    },
+
+    /** A session with nothing in it yet. */
+    empty(): SessionPlanContext {
+        return SessionPlanContextMother.create({ exercises: [] })
     },
 
     /** A session whose exercises carry no sets — nothing to prescribe. */

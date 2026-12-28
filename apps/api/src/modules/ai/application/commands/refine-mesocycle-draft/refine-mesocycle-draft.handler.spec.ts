@@ -11,7 +11,7 @@ import {
     StubMesocycleDesignContextReader,
     stubRegistry,
 } from '../../../../../../tests/doubles/ai'
-import { RecordingEventBus, silentLogger } from '../../../../../../tests/doubles/shared'
+import { FakeProfiles, RecordingEventBus, silentLogger } from '../../../../../../tests/doubles/shared'
 import {
     AiMesocycleDraftMother,
     AiProviderConfigMother,
@@ -67,6 +67,7 @@ describe('RefineMesocycleDraftHandler', () => {
             stubRegistry(openai),
             silentLogger(),
             new RecordingEventBus().asEventBus(),
+            new FakeProfiles(),
         )
 
         return new RefineMesocycleDraftHandler(
