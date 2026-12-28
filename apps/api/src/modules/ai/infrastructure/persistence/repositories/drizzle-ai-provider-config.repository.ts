@@ -64,6 +64,8 @@ export class DrizzleAiProviderConfigRepository extends AiProviderConfigRepositor
                     authTag: row.authTag,
                     keyLast4: row.keyLast4,
                     model: row.model,
+                    mesocycleModel: row.mesocycleModel,
+                    sessionPlanModel: row.sessionPlanModel,
                     enabled: row.enabled,
                     isDefault: row.isDefault,
                     updatedAt: row.updatedAt,
